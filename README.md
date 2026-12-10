@@ -5,11 +5,12 @@
 ### 🏆 One of the world's fastest available OPF solvers ([benchmarks](#performance))
 
 **Fast and robust AC optimal power flow for MATPOWER cases on Windows,
-built on our own parallel interior point solver (ParIPM) and our own rewritten parallel linear solver (ParLDL)**
+built on our own parallel interior point solver (ParIPM), with an enhanced Ipopt for MATLAB and MATPOWER included**
 
 ![speed](https://img.shields.io/badge/large%20grids-15%E2%80%9365%C3%97%20faster-brightgreen?style=for-the-badge)
 ![MATPOWER](https://img.shields.io/badge/MATPOWER%20%3E500%20buses-25%2F27%20solved-blue?style=for-the-badge)
 ![PGLib](https://img.shields.io/badge/PGLib%20%3E500%20buses-141%2F141%20solved-blueviolet?style=for-the-badge)
+![Ipopt](https://img.shields.io/badge/Ipopt%20MEX-ready%20for%20MATPOWER-orange?style=for-the-badge)
 
 ![version](https://img.shields.io/badge/version-1.3-blue)
 ![platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey)
@@ -19,7 +20,8 @@ built on our own parallel interior point solver (ParIPM) and our own rewritten p
 ![discussion](https://img.shields.io/badge/discussion-welcome-brightgreen)
 
 [Highlights](#highlights) · [Performance](#performance) · [Robustness](#robustness) ·
-[Quick start](#quick-start) · [Package](#package) · [Discussion](#discussion) · [License](#license)
+[Enhanced Ipopt](#ipopt) · [Quick start](#quick-start) · [Package](#package) ·
+[Discussion](#discussion) · [License](#license)
 
 </div>
 
@@ -40,16 +42,15 @@ built on our own parallel interior point solver (ParIPM) and our own rewritten p
   PGLib-OPF v23.07 set, whose starting points are poor, it reaches the reference cost within
   0.01 % on **all 141 cases above 500 buses** (Ipopt with the same model: 125), and on all 198
   cases of the set.
+- 🔧 **An enhanced Ipopt for MATLAB and MATPOWER, ready to use.** The package includes Ipopt
+  3.14 with a fast parallel linear solver built in, as a MATLAB and GNU Octave MEX function that
+  **MATPOWER's `runopf` uses directly**. It needs **no licence key, no registration and no
+  compiler**, unlike HSL's MA27/MA57 or PARDISO. See [Enhanced Ipopt](#ipopt).
 - 🔁 **Reproducible.** With ParIPM the iterations and the result are the same, to the last digit,
   for any number of threads.
 - 🧰 **Easy to use.** It reads MATPOWER case files and runs from the command line, from MATLAB and
   from GNU Octave. In MATLAB and Octave the result comes back as MATPOWER tables, with LMPs and
   branch flows.
-- 🧮 **A rewritten linear solver.** The KKT systems of the interior point iterations are solved
-  by ParLDL, our own rewritten parallel linear solver. It is also included for use on its own
-  (C library and MATLAB/Octave functions), and as the linear solver of the included Ipopt 3.14:
-  with Ipopt, the program runs **2.6 times faster** with ParLDL than with HSL's MA57 on the
-  cases with 5,000 buses or more.
 
 ---
 
@@ -80,13 +81,14 @@ The full table with all 78 cases and 11 setups, and how the runs were made, is i
 `COMPARISON.html` of the package.
 
 **ParIPM against Ipopt in the same program.** Ipopt 3.14 remains available as an option
-(`-n ipopt`), with ParLDL or (for comparison only, not included) HSL's MA57:
+(`-n ipopt`): the package's enhanced Ipopt, or, for comparison only (not included), Ipopt with
+HSL's MA57:
 
 | Same program, solver | < 1,000 buses (34 cases) | 1,000 – 5,000 buses (15) | ≥ 5,000 buses (10) | Total time, these 59 cases |
 |---|---:|---:|---:|---:|
-| **⚡ ParIPM + ParLDL** (default) | 1 | 1 | 1 | **68 s** |
-| Ipopt + ParLDL | 1.07× | 1.14× | 1.29× | 93 s |
-| Ipopt + MA57 | 1.05× | 1.88× | 3.34× | 239 s |
+| **⚡ ParIPM** (default) | 1 | 1 | 1 | **68 s** |
+| 🔧 Enhanced Ipopt (`-n ipopt`) | 1.07× | 1.14× | 1.29× | 93 s |
+| Ipopt + HSL MA57 | 1.05× | 1.88× | 3.34× | 239 s |
 
 (time relative to ParIPM, geometric means over the cases that both solve)
 
@@ -132,6 +134,48 @@ with an optimal status on 46. In this release ParIPM is available through the OP
 
 ---
 
+<a name="ipopt"></a>
+## 🔧 Enhanced Ipopt for MATLAB and MATPOWER
+
+> [!TIP]
+> **Ready to use, free for academic work.** The package includes Ipopt 3.14 with a fast
+> parallel linear solver built in, as a MATLAB and GNU Octave MEX function `ipopt` that
+> **MATPOWER calls directly**. No licence key, no registration and no compiler are needed.
+> The usual fast linear solvers for Ipopt, HSL's MA27/MA57 and PARDISO, come under their own
+> licences and need a registration or a licence key.
+
+**With MATPOWER**: add the package's `matlab` folder to the path and choose Ipopt in MATPOWER's
+options; `runopf` then uses the enhanced Ipopt.
+
+```matlab
+addpath('C:\path\to\release\matlab')          % GNU Octave: the octave folder
+mpopt = mpoption('opf.ac.solver', 'IPOPT');
+r = runopf('case9241pegase', mpopt);
+```
+
+On `case9241pegase`, MATPOWER's `runopf` took **27 s with the enhanced Ipopt, against 97 s
+with Ipopt's standard MUMPS solver**; most of the 27 s is MATPOWER's own MATLAB code for the
+derivatives, so the OPF solver of this package (`opfsolve`, about 3 s) is faster still.
+
+**For your own optimization problems**: the usual Ipopt MATLAB interface,
+
+```matlab
+[x, info] = ipopt(x0, funcs, options);        % funcs: objective, gradient, constraints, jacobian, hessian, ...
+```
+
+with the example `example_ipopt_hs071`. The same Ipopt is also included as a C/C++ library
+(`libipopt-3.dll` with its headers) for your own programs.
+
+- ⚙️ The linear solver and Ipopt's own vector and matrix operations run in parallel on all
+  cores; the parallel vector operations give the same results as Ipopt's serial code, bit for
+  bit.
+- 📦 The MATLAB MEX files are self-contained: they need no DLLs, so other toolboxes cannot
+  interfere with them.
+- 🚀 In the OPF solver (`-n ipopt`), the enhanced Ipopt is **2.6 times faster** than Ipopt with
+  HSL's MA57 on the cases with 5,000 buses or more.
+
+---
+
 <a name="quick-start"></a>
 ## ▶️ Quick start
 
@@ -144,7 +188,6 @@ opf_solve D:\cases\case9241pegase.m -q -t 8 -o D:\results\pegase
 
 ```
 case        D:/cases/case9241pegase.m
-solver      ParIPM with ParLDL
 status      Solve_Succeeded (0)
 objective   315911.8924 $/h
 iterations  69
@@ -173,9 +216,9 @@ results. `results.txt` holds the solution as text, here for `case9`:
 # total cost of the generators 5296.686308 $/h
 ```
 
-Useful options: `-n ipopt` (solve with Ipopt), `-t N` (threads), `--tol X`, `--max-iter N`,
-`--no-thermal`, `--matpower` (also write `results.m` and CSV files with LMPs and branch
-flows), `--help` for all.
+Useful options: `-n ipopt` (solve with the enhanced Ipopt), `-t N` (threads), `--tol X`,
+`--max-iter N`, `--no-thermal`, `--matpower` (also write `results.m` and CSV files with LMPs
+and branch flows), `--help` for all.
 
 **MATLAB and GNU Octave**
 
@@ -185,7 +228,7 @@ res = opfsolve('C:\path\to\release\cases\case9241pegase.m');   % or a MATPOWER c
 res.f                                     % generation cost ($/h)
 res.bus(:, [1 8 9 14])                    % bus number, Vm, Va (degrees), LMP ($/MWh)
 res.gen(:, [1 2 3])                       % bus, Pg (MW), Qg (MVAr)
-ri = opfsolve(res.casefile, struct('nlp_solver', 'ipopt'));   % the same case with Ipopt
+ri = opfsolve(res.casefile, struct('nlp_solver', 'ipopt'));   % the same case with the enhanced Ipopt
 ```
 
 ---
@@ -195,9 +238,8 @@ ri = opfsolve(res.casefile, struct('nlp_solver', 'ipopt'));   % the same case wi
 
 | Component | Command line | MATLAB / Octave | C / C++ |
 |---|---|---|---|
-| ⚡ **OPF solver** | `bin\opf_solve.exe` | `opfsolve` | — |
-| 🧮 **ParLDL** parallel linear solver | `bin\parldl_example.exe` (demo) | `ParLDL`, `parldl_solve` | `parldl.h`, `libparldl.dll` |
-| 🔧 **Ipopt 3.14** with ParLDL and MUMPS | `bin\ipopt_hs071_*.exe` (demos) | `ipopt` (also usable by MATPOWER's `runopf`) | `coin-or\*.hpp`, `IpStdCInterface.h`, `libipopt-3.dll` |
+| ⚡ **OPF solver** (ParIPM, or Ipopt with `-n ipopt`) | `bin\opf_solve.exe` | `opfsolve` | — |
+| 🔧 **Enhanced Ipopt 3.14** | `bin\ipopt_hs071_*.exe` (demos) | `ipopt`, used by MATPOWER's `runopf` | `coin-or\*.hpp`, `IpStdCInterface.h`, `libipopt-3.dll` |
 
 Also included: examples for C, C++, MATLAB and Octave, the MATPOWER test cases used by the
 examples, the user manual (`USER_MANUAL.html` / `.pdf`) and the comparison
@@ -221,6 +263,8 @@ is needed.
   with MATPOWER's within 0.1 %. Other programs were running on the laptop during our own runs,
   so our times here are on the slow side (the same Ipopt program took 35 % longer than on a
   quiet machine).
+- **MATPOWER's `runopf` with the enhanced Ipopt:** the same laptop, a running MATLAB R2020b
+  session, MATPOWER 8.1 with its default model code.
 - **PGLib-OPF:** 56-core Xeon Gold 6238R server, 16 threads per run, 6 runs at a time,
   1,000 iterations and 600 s per run, tolerance 1e-6; reference costs from PGLib-OPF's
   `BASELINE.md`.
@@ -253,10 +297,11 @@ output folder.
 ## 📄 License
 
 > [!IMPORTANT]
-> ParLDL, ParIPM, the OPF solver, the MATLAB/Octave interfaces, the examples and the
-> documentation are under the **ParLDL-OPF Licence** (`LICENSE.txt`): free for **academic and
-> other non-commercial use**, including modification and sharing under the same licence;
-> **commercial use** needs a separate licence agreement. Please contact the repository owner.
+> The OPF solver, ParIPM, the enhancements of Ipopt, the MATLAB/Octave interfaces, the examples
+> and the documentation are under the **ParLDL-OPF Licence** (`LICENSE.txt`): free for
+> **academic and other non-commercial use**, including modification and sharing under the same
+> licence; **commercial use** needs a separate licence agreement. Please contact the repository
+> owner.
 
 The third-party components keep their own licences (`licenses\THIRD_PARTY.md`): Ipopt
 (EPL 2.0), MUMPS (CeCILL-C), METIS and GKlib (Apache 2.0), OpenBLAS and SuiteSparse AMD
