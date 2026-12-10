@@ -2,6 +2,8 @@
 
 # ParLDL-OPF
 
+### One of the world's fastest available OPF solvers ([benchmarks](#performance))
+
 **Fast and robust AC optimal power flow for MATPOWER cases on Windows,
 built on our own parallel interior point solver (ParIPM) and our own rewritten parallel linear solver (ParLDL)**
 
