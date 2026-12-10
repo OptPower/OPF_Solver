@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance comparison with other AC OPF packages</title>
+<style>
+:root { --ink: #1f2328; --muted: #59636e; --line: #d0d7de; --head: #f3f5f7; --ours: #e8f1fb;
+        --best: #d6f0dc; --best-ink: #0f5323; --fail: #8c959f; --neq: #9a4d00; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); background: #fff;
+       font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+header, main { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
+header { padding-top: 28px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
+.sub { margin: 0; color: var(--muted); }
+h2 { font-size: 20px; margin: 34px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+p, ul { max-width: 920px; }
+li { margin: 3px 0; }
+code { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 0.9em;
+       background: var(--head); padding: 0 1px; border-radius: 2px; }
+table { border-collapse: collapse; margin: 12px 0 18px; font-size: 13px; }
+th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+thead th { background: var(--head); font-weight: 600; vertical-align: bottom; }
+table.summary td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.summary td:first-child { text-align: left; white-space: normal; }
+table.summary tbody tr:first-child td { background: var(--ours); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.legend .sw { display: inline-block; min-width: 34px; padding: 0 4px; margin-right: 6px; text-align: center;
+              border: 1px solid var(--line); color: var(--ink); }
+.legend .sw.best { background: var(--best); color: var(--best-ink); font-weight: 700; }
+.legend .sw.ours { background: var(--ours); }
+.legend .sw.fail { color: var(--fail); font-style: italic; }
+.legend .sw.neq { color: var(--neq); }
+table.cases { width: 100%; font-size: 12.5px; }
+table.cases thead th { position: sticky; top: 0; z-index: 1; text-align: center; box-shadow: 0 1px 0 var(--line); }
+table.cases th.case { font-weight: 500; white-space: nowrap; background: #fff; }
+table.cases td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.cases .ours { background: var(--ours); }
+table.cases thead th.ours { background: #cfe2f6; }
+table.cases td.best { background: var(--best); color: var(--best-ink); font-weight: 700; }
+table.cases td.neq { color: var(--neq); }
+table.cases td.fail { text-align: center; white-space: normal; color: var(--fail); font-style: italic;
+                      font-size: 11.5px; line-height: 1.25; }
+table.cases tr.group th { background: #fff; border-left: 0; border-right: 0; padding-top: 14px;
+                          font-size: 13.5px; color: var(--ink); text-align: left; }
+footer { max-width: 1260px; margin: 28px auto 32px; padding: 10px 24px 0; border-top: 1px solid var(--line);
+         font-size: 12px; color: var(--muted); }
+@media print {
+  @page { size: A4 landscape; margin: 11mm 10mm 13mm;
+          @bottom-left { content: "ParLDL-OPF 1.3: comparison with other AC OPF packages (2026-12-09)"; font: 7.5pt "Segoe UI", Arial, sans-serif; color: #59636e; }
+          @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt "Segoe UI", Arial, sans-serif;
+                          color: #59636e; } }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 9pt; line-height: 1.4; }
+  header, main, footer { max-width: none; padding-left: 0; padding-right: 0; }
+  header { padding-top: 0; }
+  h1 { font-size: 18pt; }
+  h2 { font-size: 13pt; margin-top: 16pt; break-after: avoid; }
+  p, ul { max-width: none; }
+  table { font-size: 8pt; }
+  table.setups, table.summary { break-inside: avoid; }
+  th, td { padding: 3px 6px; }
+  #how-the-runs-were-made { break-before: page; }
+  table.cases { font-size: 7.6pt; }
+  table.cases td, table.cases th { padding: 2px 4px; }
+  table.cases td.fail { font-size: 6.8pt; }
+  table.cases thead th { position: static; box-shadow: none; }
+  tr { break-inside: avoid; }
+  .legend { break-after: avoid; }
+  .legend { font-size: 8pt; }
+  footer { margin-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Performance comparison with other AC OPF packages</h1>
+<p class="sub">ParLDL-OPF 1.3 &middot; all MATPOWER 8.1 test cases &middot; Intel Core i7-11850H laptop, 8 cores</p>
+</header>
+<main>
+<p>This page compares the OPF solver of this package (<code>opf_solve.exe</code>, <code>opfsolve</code> in MATLAB and Octave) with
+open-source AC optimal power flow packages on all test cases of MATPOWER 8.1. The figures in the
+tables are wall-clock seconds for one case: from reading the case file to the optimal solution.</p>
+<p>Since version 1.3 the OPF solver uses <strong>ParIPM</strong>, the package's own parallel interior point solver,
+by default (column <em>Ours</em>). The columns <em>Ours Ipopt</em> and <em>Ours Ipopt MA57</em> show the same program
+with Ipopt, the default of earlier versions (option <code>-n ipopt</code>), with ParLDL and with HSL's MA57.</p>
+<h2 id="summary">Summary</h2>
+<ul>
+<li><strong>Robustness:</strong> ours (ParIPM) solves 59 of the 73 cases (with Ipopt: 59); the best of the other packages, ExaModels Ipopt, solves 54.</li>
+<li><strong>Large cases (5,000 buses and more):</strong> ours is 15 to 65 times faster than the other packages (geometric means: ExaModels MadNLP at the low end, Egret at the high end).</li>
+<li><strong>Medium cases (1,000 to 5,000 buses):</strong> ours is 3.2 to 25 times faster.</li>
+<li><strong>Small cases (under 1,000 buses):</strong> every package needs well under a second. Our times include starting the program and reading the file (about 0.1 s), while the other packages run inside an already running MATLAB, Julia or Python session, so several of them are faster here.</li>
+<li><strong>ParIPM against Ipopt:</strong> the same program with Ipopt (<code>-n ipopt</code>) takes 1.3x as long on the large cases, 1.1x on the medium ones and 1.1x on the small ones (whole run, including reading the case); summed over all cases both solve, 93 s against 68 s.</li>
+<li><strong>Against Ipopt with MA57:</strong> with Ipopt and HSL's MA57 in place of ParIPM and ParLDL the program takes 3.3x as long on the large cases and 1.9x on the medium ones; summed over all cases both solve, 238 s against 68 s.</li>
+</ul>
+<table class="summary">
+<thead>
+<tr>
+<th>Setup</th>
+<th>Cases solved (of 73)</th>
+<th>Cases also solved by ours</th>
+<th>Total time ours (s)</th>
+<th>Total time other (s)</th>
+<th>Ours faster by (geometric mean) &lt; 1,000 / 1,000-5,000 / &gt;= 5,000 buses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ours (ParIPM + ParLDL, default)</td>
+<td>59</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Ours with Ipopt + ParLDL (option)</td>
+<td>59</td>
+<td>58</td>
+<td>68.0</td>
+<td>93.0</td>
+<td>1.1x (33) / 1.1x (15) / 1.3x (10)</td>
+</tr>
+<tr>
+<td>Ours with Ipopt + MA57 (HSL)</td>
+<td>59</td>
+<td>58</td>
+<td>68.0</td>
+<td>238.3</td>
+<td>1.1x (33) / 1.9x (15) / 3.3x (10)</td>
+</tr>
+<tr>
+<td>MATPOWER (MIPS, default)</td>
+<td>46</td>
+<td>45</td>
+<td>20.8</td>
+<td>75.0</td>
+<td>0.6x (32) / 3.4x (11) / 5.5x (2)</td>
+</tr>
+<tr>
+<td>MATPOWER + Ipopt (MUMPS)</td>
+<td>51</td>
+<td>50</td>
+<td>51.0</td>
+<td>897.9</td>
+<td>1.3x (33) / 7.0x (12) / 27.8x (5)</td>
+</tr>
+<tr>
+<td>MATPOWER + Ipopt (MA57, HSL)</td>
+<td>51</td>
+<td>50</td>
+<td>48.9</td>
+<td>631.2</td>
+<td>0.9x (33) / 3.2x (12) / 20.7x (5)</td>
+</tr>
+<tr>
+<td>PowerModels.jl + Ipopt (MUMPS)</td>
+<td>50</td>
+<td>48</td>
+<td>33.9</td>
+<td>867.3</td>
+<td>0.3x (32) / 16.9x (9) / 31.8x (7)</td>
+</tr>
+<tr>
+<td>ExaModels.jl + Ipopt (MUMPS)</td>
+<td>54</td>
+<td>50</td>
+<td>32.9</td>
+<td>366.2</td>
+<td>0.2x (30) / 6.8x (14) / 15.0x (6)</td>
+</tr>
+<tr>
+<td>ExaModels.jl + MadNLP (MUMPS)</td>
+<td>54</td>
+<td>51</td>
+<td>54.0</td>
+<td>567.4</td>
+<td>0.1x (30) / 4.2x (14) / 14.6x (7)</td>
+</tr>
+<tr>
+<td>Gravity (C++) + Ipopt (MA27)</td>
+<td>53</td>
+<td>49</td>
+<td>52.2</td>
+<td>700.2</td>
+<td>0.8x (30) / 6.5x (12) / 14.8x (7)</td>
+</tr>
+<tr>
+<td>pandapower (PIPS)</td>
+<td>28</td>
+<td>20</td>
+<td>3.8</td>
+<td>44.5</td>
+<td>2.7x (19) / 33.2x (1) / -</td>
+</tr>
+<tr>
+<td>Egret (Pyomo) + Ipopt (MUMPS)</td>
+<td>44</td>
+<td>43</td>
+<td>22.5</td>
+<td>961.9</td>
+<td>0.6x (31) / 25.0x (8) / 65.0x (4)</td>
+</tr>
+</tbody>
+</table>
+<p>The speedups compare only cases that both setups solve with the same objective; the number of
+such cases is in brackets. "Ours faster by 2.0x" means the other setup took twice as long.</p>
+<h2 id="how-the-runs-were-made">How the runs were made</h2>
+<ul>
+<li><strong>Machine:</strong> Intel Core i7-11850H laptop (8 cores, 16 threads, 2.5 GHz), 64 GB memory,
+  Windows 11. The setups ran one after the other. Nothing else was running during the runs of the
+  other packages. During the runs of our three setups, other programs (a remote-desktop session, the editor) used about two of the 16 logical processors: the same Ipopt program took 35 % longer than on a quiet machine earlier the same day (case_ACTIVSg70k: 35.2 s against 26.9 s), summed over 63 cases. Our times in these tables are therefore on the slow side; the ratios between our three setups, which ran alternately, are not affected.</li>
+<li><strong>Cases:</strong> the 78 MATPOWER 8.1 cases, from 4 to 82,000 buses. Five of them (<code>case4_dist</code>, <code>case4gs</code>, <code>case533mt_hi</code>, <code>case533mt_lo</code>, <code>case59</code>) have no
+  generator cost data, so an OPF is not defined for them; they are left out, leaving 73 cases.</li>
+<li><strong>Limits:</strong> at most 1000 iterations and 300 s solver wall time for every solver that has such
+  options (all Ipopt setups, MadNLP, our program). MIPS and PIPS have no time limit and keep their
+  default iteration limits. Runs that hung were stopped by a watchdog: our program after 15 minutes,
+  pandapower and Egret after 5 and 10 minutes, Gravity after 10 minutes, a Julia or MATLAB session
+  after 90 or 60 minutes.</li>
+<li><strong>Same problem:</strong> every package solves the standard AC OPF of the MATPOWER case (generator cost,
+  power balance at the buses, voltage and generator limits, branch flow limits). The objective is
+  compared with MATPOWER's. A result whose objective differs by more than 0.1 % is marked ≠ and left
+  out of the speedups, since the package then solved a different problem (for example it ignored
+  some limits or the cost data).</li>
+</ul>
+<table class="setups">
+<thead>
+<tr>
+<th>Setup</th>
+<th>Version</th>
+<th>Formulation</th>
+<th>Solver and linear solver</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ours</strong> (this package)</td>
+<td>1.3</td>
+<td>polar, branch limits as apparent-power inequalities, branch angle-difference limits as in MATPOWER</td>
+<td>ParIPM (the package's own interior point solver) + ParLDL, OpenMP function evaluation, 16 threads</td>
+<td>tolerance 1e-6</td>
+</tr>
+<tr>
+<td>Ours with Ipopt</td>
+<td>the same program, option <code>-n ipopt</code></td>
+<td>the same</td>
+<td>Ipopt 3.14.14 + ParLDL</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Ours with Ipopt + MA57</td>
+<td>the same program</td>
+<td>the same</td>
+<td>Ipopt 3.14.14 + MA57 (HSL, not in this package), MC19 scaling</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>MATPOWER, default</td>
+<td>8.1 on MATLAB R2020b</td>
+<td>polar (<code>runopf</code>)</td>
+<td>MIPS (MATPOWER's interior point method)</td>
+<td>MATPOWER defaults (at most 150 iterations)</td>
+</tr>
+<tr>
+<td>MATPOWER + Ipopt</td>
+<td>8.1, Ipopt 3.14.14 MEX (original Ipopt)</td>
+<td>polar (<code>runopf</code>)</td>
+<td>Ipopt + MUMPS 4.10</td>
+<td>Ipopt defaults</td>
+</tr>
+<tr>
+<td>MATPOWER + Ipopt MA57</td>
+<td>the same</td>
+<td>the same</td>
+<td>Ipopt + MA57 (HSL), MC19 scaling</td>
+<td>Ipopt defaults</td>
+</tr>
+<tr>
+<td>PowerModels.jl</td>
+<td>0.21.7, JuMP 1.32.1, Julia 1.10.3</td>
+<td><code>ACPPowerModel</code></td>
+<td>Ipopt 3.14.20 + MUMPS 5.9</td>
+<td>Ipopt defaults</td>
+</tr>
+<tr>
+<td>ExaModels.jl + Ipopt</td>
+<td>0.15.0</td>
+<td>polar (rosetta-opf model)</td>
+<td>Ipopt 3.14.20 + MUMPS 5.9</td>
+<td>Ipopt defaults</td>
+</tr>
+<tr>
+<td>ExaModels.jl + MadNLP</td>
+<td>0.15.0, MadNLP 0.11.0</td>
+<td>the same</td>
+<td>MadNLP + MUMPS</td>
+<td>MadNLP defaults</td>
+</tr>
+<tr>
+<td>Gravity</td>
+<td>C++ library, commit d9a231d (Oct 2025)</td>
+<td>polar (Gravity's <code>ACOPF</code> example)</td>
+<td>Ipopt 3.14.14 + MA27 (HSL, Ipopt's default)</td>
+<td>tolerance 1e-6</td>
+</tr>
+<tr>
+<td>pandapower</td>
+<td>3.2.1, Python 3.11</td>
+<td>polar (<code>runopp</code>)</td>
+<td>PIPS (Python interior point method)</td>
+<td>pandapower defaults</td>
+</tr>
+<tr>
+<td>Egret</td>
+<td>0.6.2, Pyomo 6.11.0</td>
+<td>PSV (<code>solve_acopf</code>)</td>
+<td>Ipopt 3.14.20 (conda-forge) + MUMPS</td>
+<td>Ipopt defaults</td>
+</tr>
+</tbody>
+</table>
+<p>What the times include:</p>
+<ul>
+<li><strong>Ours:</strong> the whole program run (<code>matpowerflow.exe</code>, the same code as <code>opf_solve.exe</code>): process
+  start, reading the case, building the model, the optimisation and writing the results. ParIPM
+  and Ipopt ran alternately in three rounds; the tables give the median of the three times
+  (<code>case_SyntheticUSA</code>: one run each). Ipopt with MA57: one round. Our three setups were measured
+  with version 1.3 on 2026-12-09; the other packages on the same laptop on 2026-12-07.</li>
+<li><strong>MATPOWER:</strong> the <code>runopf</code> call in a running MATLAB session (MATLAB's start-up is not included).</li>
+<li><strong>Julia packages:</strong> reading, model building and solving in a running Julia session, after a first
+  solve of a small case, so Julia's compilation time is not included. One result (MadNLP on
+  <code>case6ww</code>) was repeated in a new session, because its first solve still included 18 s of
+  compilation; the repeat took 0.005 s.</li>
+<li><strong>Python packages:</strong> reading, conversion and solving in a running Python process (import time not
+  included).</li>
+</ul>
+<p>27 case files, most of them distribution cases, compute their data with MATLAB statements (which
+only MATPOWER can run) or use a base other than 100 MVA. For these cases our program and the
+Julia, Python and C++ packages read copies saved with MATPOWER's <code>savecase</code> (plain data,
+100 MVA base); MATPOWER reads the original files. All other cases are read from the original
+files by every package.</p>
+<p>Times on a laptop vary by about ±10–25 % between identical runs, so differences below about 1.3x are
+not significant. Our program's iterations are deterministic: with ParIPM they do not depend on the
+number of threads, with Ipopt they are the same for a given number of threads.</p>
+<h2 id="all-cases">All cases</h2>
+<p class="legend">
+<span><span class="sw best">1.23</span>fastest time in the row</span>
+<span><span class="sw ours">1.23</span>this package</span>
+<span><span class="sw neq">1.23 &ne;</span>other objective: a different problem, not compared</span>
+<span><span class="sw fail">failed</span>no solution, with the reason (notes below the table)</span>
+<span>Times in seconds, from reading the case file to the solution.</span>
+</p>
+<table class="cases">
+<thead><tr>
+<th>Case</th>
+<th>Buses</th>
+<th class="ours">Ours</th>
+<th>Ours Ipopt</th>
+<th>Ours Ipopt MA57</th>
+<th>MATPOWER MIPS</th>
+<th>MATPOWER Ipopt</th>
+<th>MATPOWER Ipopt MA57</th>
+<th>PowerModels</th>
+<th>ExaModels Ipopt</th>
+<th>ExaModels MadNLP</th>
+<th>Gravity</th>
+<th>pandapower</th>
+<th>Egret</th>
+</tr></thead>
+<tbody><tr class="group"><th colspan="14">Small cases: fewer than 1,000 buses</th></tr>
+<tr><th class="case">case5</th><td>5</td><td class="ours">0.13</td><td>0.15</td><td>0.16</td><td>0.34</td><td>0.36</td><td>0.30</td><td>0.27</td><td>0.07</td><td>0.06</td><td class="fail">reader error</td><td class="fail">not converged</td><td class="best">0.05</td></tr>
+<tr><th class="case">case6ww</th><td>6</td><td class="ours">0.13</td><td>0.14</td><td>0.14</td><td>0.18</td><td>0.95</td><td>0.19</td><td>0.03</td><td>0.03</td><td class="best">0.01</td><td>0.12</td><td class="neq">0.30 &ne;</td><td>0.05</td></tr>
+<tr><th class="case">case9</th><td>9</td><td class="ours">0.13</td><td>0.14</td><td>0.14</td><td>0.10</td><td>0.21</td><td>0.09</td><td>0.02</td><td class="best">0.01</td><td class="best">0.01</td><td>0.16</td><td class="neq">0.33 &ne;</td><td>0.04</td></tr>
+<tr><th class="case">case9Q</th><td>9</td><td class="ours">0.14</td><td>0.14</td><td>0.14</td><td>0.42</td><td>0.29</td><td>0.14</td><td>0.04</td><td class="best">0.02</td><td class="best">0.02</td><td>0.16</td><td class="neq">0.27 &ne;</td><td>0.04</td></tr>
+<tr><th class="case">case12da</th><td>12</td><td class="ours">0.13</td><td>0.12</td><td>0.12</td><td>0.05</td><td>0.11</td><td>0.08</td><td>0.02</td><td class="best">0.01</td><td class="best">0.01</td><td>0.07</td><td>0.32</td><td>0.04</td></tr>
+<tr><th class="case">case14</th><td>14</td><td class="ours">0.14</td><td>0.14</td><td>0.14</td><td>0.14</td><td>0.30</td><td>0.13</td><td>0.72</td><td>0.23</td><td>0.16</td><td>0.12</td><td class="fail">error</td><td class="best">0.05</td></tr>
+<tr><th class="case">case15da</th><td>15</td><td class="ours">0.14</td><td>0.13</td><td>0.14</td><td>0.05</td><td>0.13</td><td>0.15</td><td class="best">0.01</td><td class="best">0.01</td><td class="best">0.01</td><td>0.07</td><td>0.32</td><td>0.04</td></tr>
+<tr><th class="case">case15nbr</th><td>15</td><td class="ours">0.13</td><td>0.13</td><td>0.13</td><td>0.05</td><td>0.18</td><td>0.22</td><td>0.01</td><td class="best">0.00</td><td class="best">0.00</td><td>0.07</td><td>0.32</td><td>0.04</td></tr>
+<tr><th class="case">case16am</th><td>15</td><td class="ours fail">iteration limit</td><td class="fail">restoration failed</td><td class="fail">restoration failed</td><td class="fail">not converged</td><td class="fail">restoration failed</td><td class="fail">feasible point</td><td class="best">0.01</td><td class="fail">unknown</td><td class="fail">infeasible</td><td class="fail">infeasible</td><td class="fail">not converged</td><td class="fail">infeasible</td></tr>
+<tr><th class="case">case18</th><td>18</td><td class="ours">0.12</td><td>0.14</td><td>0.13</td><td>0.07</td><td>0.16</td><td>0.09</td><td>0.43</td><td class="best">0.04</td><td>0.05</td><td>0.07</td><td>0.36</td><td class="best">0.04</td></tr>
+<tr><th class="case">case18nbr</th><td>18</td><td class="ours">0.13</td><td>0.14</td><td>0.13</td><td>0.04</td><td>0.08</td><td>0.09</td><td class="best">0.01</td><td class="best">0.01</td><td class="best">0.01</td><td>0.07</td><td>0.33</td><td>0.04</td></tr>
+<tr><th class="case">case22</th><td>22</td><td class="ours">0.13</td><td>0.14</td><td>0.13</td><td>0.04</td><td>0.09</td><td>0.09</td><td class="best">0.01</td><td class="best">0.01</td><td class="best">0.01</td><td>0.08</td><td>0.32</td><td>0.04</td></tr>
+<tr><th class="case">case24_ieee_rts</th><td>24</td><td class="ours">0.15</td><td>0.16</td><td>0.16</td><td>0.09</td><td>0.30</td><td>0.14</td><td>0.08</td><td>0.03</td><td class="best">0.02</td><td>0.20</td><td>0.41</td><td>0.10</td></tr>
+<tr><th class="case">case30</th><td>30</td><td class="ours">0.14</td><td>0.18</td><td>0.18</td><td>0.07</td><td>0.17</td><td>0.13</td><td>0.06</td><td>0.04</td><td class="best">0.02</td><td>0.22</td><td class="neq">0.33 &ne;</td><td>0.09</td></tr>
+<tr><th class="case">case30Q</th><td>30</td><td class="ours neq">0.15 &ne;</td><td class="neq">0.17 &ne;</td><td class="neq">0.16 &ne;</td><td>0.10</td><td>0.17</td><td>0.13</td><td class="neq">0.06 &ne;</td><td class="neq">0.03 &ne;</td><td class="neq">0.01 &ne;</td><td class="neq">0.18 &ne;</td><td class="neq">0.33 &ne;</td><td class="best">0.09</td></tr>
+<tr><th class="case">case30pwl</th><td>30</td><td class="ours">0.14</td><td>0.16</td><td>0.17</td><td>0.15</td><td>0.34</td><td>0.21</td><td>0.27</td><td class="neq">0.03 &ne;</td><td class="neq">0.03 &ne;</td><td class="neq">0.15 &ne;</td><td class="neq">0.39 &ne;</td><td class="best">0.10</td></tr>
+<tr><th class="case">case_ieee30</th><td>30</td><td class="ours">0.14</td><td>0.16</td><td>0.15</td><td>0.06</td><td>0.16</td><td>0.11</td><td>0.03</td><td class="best">0.02</td><td class="best">0.02</td><td>0.15</td><td>0.47</td><td>0.07</td></tr>
+<tr><th class="case">case33bw</th><td>33</td><td class="ours">0.13</td><td>0.13</td><td>0.13</td><td>0.05</td><td>0.09</td><td>0.09</td><td class="best">0.01</td><td class="best">0.01</td><td class="best">0.01</td><td>0.07</td><td>0.35</td><td>0.06</td></tr>
+<tr><th class="case">case33mg</th><td>33</td><td class="ours">0.14</td><td>0.14</td><td>0.13</td><td>0.04</td><td>0.13</td><td>0.14</td><td>0.02</td><td class="best">0.01</td><td class="best">0.01</td><td>0.08</td><td class="neq">0.35 &ne;</td><td>0.06</td></tr>
+<tr><th class="case">case34sa</th><td>34</td><td class="ours">0.14</td><td>0.14</td><td>0.13</td><td>0.04</td><td>0.09</td><td>0.08</td><td class="best">0.01</td><td class="best">0.01</td><td class="fail">search direction too small</td><td>0.08</td><td>0.33</td><td>0.05</td></tr>
+<tr><th class="case">case38si</th><td>38</td><td class="ours">0.14</td><td>0.14</td><td>0.14</td><td>0.04</td><td>0.07</td><td>0.07</td><td>0.03</td><td class="best">0.01</td><td>0.02</td><td>0.08</td><td>0.34</td><td>0.06</td></tr>
+<tr><th class="case">case39</th><td>39</td><td class="ours">0.17</td><td>0.18</td><td>0.17</td><td>0.07</td><td>0.20</td><td>0.16</td><td>0.07</td><td>0.04</td><td class="best">0.03</td><td>0.12</td><td>0.42</td><td>0.10</td></tr>
+<tr><th class="case">case51ga</th><td>51</td><td class="ours">0.14</td><td>0.14</td><td>0.13</td><td>0.04</td><td>0.07</td><td>0.07</td><td>0.02</td><td class="best">0.01</td><td class="best">0.01</td><td>0.08</td><td>0.36</td><td>0.07</td></tr>
+<tr><th class="case">case51he</th><td>51</td><td class="ours">0.13</td><td>0.13</td><td>0.14</td><td>0.04</td><td>0.08</td><td>0.07</td><td>0.02</td><td>0.02</td><td class="best">0.01</td><td>0.08</td><td>0.35</td><td>0.06</td></tr>
+<tr><th class="case">case57</th><td>57</td><td class="ours">0.15</td><td>0.16</td><td>0.16</td><td>0.06</td><td>0.12</td><td>0.10</td><td>0.04</td><td>0.04</td><td class="best">0.03</td><td>0.11</td><td class="fail">error</td><td>0.12</td></tr>
+<tr><th class="case">case60nordic</th><td>60</td><td class="ours">0.18</td><td>0.22</td><td>0.20</td><td class="fail">not converged</td><td>0.39</td><td>0.18</td><td>0.09</td><td>0.08</td><td class="best">0.05</td><td>0.25</td><td>0.53</td><td>0.20</td></tr>
+<tr><th class="case">case69</th><td>69</td><td class="ours">0.14</td><td>0.15</td><td>0.14</td><td>0.05</td><td>0.07</td><td>0.08</td><td>0.03</td><td>0.02</td><td class="best">0.01</td><td>0.08</td><td>0.37</td><td>0.07</td></tr>
+<tr><th class="case">case_RTS_GMLC</th><td>73</td><td class="ours">0.23</td><td>0.22</td><td>0.22</td><td class="best">0.18</td><td>1.07</td><td>0.39</td><td class="fail">error</td><td class="neq">0.19 &ne;</td><td class="neq">0.10 &ne;</td><td class="neq">0.32 &ne;</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case74ds</th><td>74</td><td class="ours">0.14</td><td>0.15</td><td>0.14</td><td>0.05</td><td>0.11</td><td>0.07</td><td>0.02</td><td>0.02</td><td class="best">0.01</td><td>0.08</td><td>0.36</td><td>0.08</td></tr>
+<tr><th class="case">case89pegase</th><td>89</td><td class="ours">0.23</td><td>0.26</td><td>0.27</td><td>0.17</td><td>0.39</td><td>0.23</td><td>0.28</td><td>0.14</td><td class="best">0.09</td><td>0.17</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case118</th><td>118</td><td class="ours">0.18</td><td>0.17</td><td>0.17</td><td>0.10</td><td>0.38</td><td>0.12</td><td>0.27</td><td>0.13</td><td class="best">0.06</td><td>0.21</td><td class="fail">not converged</td><td>0.27</td></tr>
+<tr><th class="case">case141</th><td>141</td><td class="ours">0.14</td><td>0.15</td><td>0.15</td><td>0.06</td><td>0.12</td><td>0.09</td><td>0.05</td><td>0.04</td><td class="best">0.03</td><td>0.08</td><td>0.44</td><td>0.17</td></tr>
+<tr><th class="case">case_ACTIVSg200</th><td>200</td><td class="ours">0.20</td><td>0.22</td><td>0.21</td><td>0.14</td><td>0.38</td><td>0.17</td><td>0.40</td><td>0.18</td><td class="best">0.12</td><td>0.23</td><td>0.61</td><td>0.45</td></tr>
+<tr><th class="case">case300</th><td>300</td><td class="ours">0.20</td><td>0.22</td><td>0.21</td><td class="best">0.15</td><td>0.40</td><td>0.16</td><td>0.54</td><td>0.28</td><td>0.17</td><td>0.43</td><td class="fail">not converged</td><td>0.60</td></tr>
+<tr><th class="case">case_ACTIVSg500</th><td>500</td><td class="ours best">0.24</td><td>0.31</td><td>0.39</td><td>0.36</td><td>0.97</td><td>0.46</td><td>1.62</td><td>0.72</td><td>0.42</td><td>1.00</td><td class="neq">2.19 &ne;</td><td>1.24</td></tr>
+</tbody>
+<tbody><tr class="group"><th colspan="14">Medium cases: 1,000 to 5,000 buses</th></tr>
+<tr><th class="case">case1354pegase</th><td>1,354</td><td class="ours">0.61</td><td class="best">0.53</td><td>0.59</td><td>1.57</td><td>4.11</td><td>1.38</td><td class="fail">error</td><td>1.39</td><td>1.34</td><td>1.62</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case1888rte</th><td>1,888</td><td class="ours best">1.19</td><td>1.32</td><td>3.24</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">time limit</td><td>23.44</td><td>24.57</td><td>32.07</td><td>7.81</td><td class="fail">not converged</td><td>49.12</td></tr>
+<tr><th class="case">case1951rte</th><td>1,951</td><td class="ours best">0.63</td><td>0.99</td><td>1.44</td><td class="fail">not converged</td><td>31.44</td><td>7.32</td><td>17.97</td><td>7.45</td><td>2.23</td><td>7.01</td><td class="fail">not converged</td><td>9.70</td></tr>
+<tr><th class="case">case_ACTIVSg2000</th><td>2,000</td><td class="ours">1.12</td><td class="best">0.93</td><td>2.25</td><td>2.29</td><td>5.33</td><td>2.38</td><td>10.87</td><td>5.52</td><td>3.38</td><td>4.48</td><td>37.18</td><td>34.78</td></tr>
+<tr><th class="case">case2383wp</th><td>2,383</td><td class="ours best">0.76</td><td>0.98</td><td>1.33</td><td>2.23</td><td>4.45</td><td>2.02</td><td class="fail">error</td><td>3.62</td><td>2.36</td><td>3.56</td><td class="fail">not converged</td><td class="fail">invalid number</td></tr>
+<tr><th class="case">case2736sp</th><td>2,736</td><td class="ours best">0.51</td><td>0.70</td><td>0.91</td><td>2.12</td><td>3.32</td><td>1.79</td><td>7.27</td><td>3.24</td><td>2.10</td><td>2.91</td><td class="fail">not converged</td><td>8.49</td></tr>
+<tr><th class="case">case2737sop</th><td>2,737</td><td class="ours best">0.51</td><td>0.60</td><td>0.82</td><td>1.93</td><td>2.89</td><td>1.71</td><td>6.51</td><td>2.77</td><td>1.88</td><td>2.45</td><td class="fail">not converged</td><td>7.80</td></tr>
+<tr><th class="case">case2746wop</th><td>2,746</td><td class="ours best">0.50</td><td>0.58</td><td>0.85</td><td>2.16</td><td>3.55</td><td>1.94</td><td>6.58</td><td>2.91</td><td>2.02</td><td>4.51</td><td class="fail">error</td><td>8.48</td></tr>
+<tr><th class="case">case2746wp</th><td>2,746</td><td class="ours best">0.56</td><td>0.67</td><td>0.97</td><td>2.23</td><td>4.60</td><td>2.30</td><td>7.79</td><td>3.13</td><td>2.27</td><td>4.56</td><td class="fail">not converged</td><td>9.01</td></tr>
+<tr><th class="case">case2848rte</th><td>2,848</td><td class="ours best">1.84</td><td>1.89</td><td>5.92</td><td class="fail">not converged</td><td class="fail">iteration limit</td><td class="fail">iteration limit</td><td>48.94</td><td class="fail">iteration limit</td><td class="fail">iteration limit</td><td class="fail">iteration limit</td><td class="fail">not converged</td><td class="fail">iteration limit</td></tr>
+<tr><th class="case">case2868rte</th><td>2,868</td><td class="ours best">1.03</td><td>1.43</td><td>3.52</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">time limit</td><td>24.20</td><td>15.07</td><td>9.38</td><td>56.05</td><td class="fail">not converged</td><td>114.82</td></tr>
+<tr><th class="case">case2869pegase</th><td>2,869</td><td class="ours">1.12</td><td class="best">0.96</td><td>1.51</td><td>3.25</td><td>5.47</td><td>2.48</td><td class="fail">error</td><td>5.10</td><td>2.71</td><td>3.92</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case3012wp</th><td>3,012</td><td class="ours best">0.92</td><td>1.03</td><td>1.46</td><td>3.50</td><td>4.93</td><td>2.28</td><td class="fail">error</td><td>6.41</td><td>3.41</td><td>3.95</td><td class="fail">not converged</td><td class="fail">invalid number</td></tr>
+<tr><th class="case">case3120sp</th><td>3,120</td><td class="ours best">1.06</td><td>1.22</td><td>1.69</td><td>3.44</td><td>4.22</td><td>2.23</td><td class="fail">error</td><td>5.61</td><td>3.14</td><td class="neq">3.93 &ne;</td><td class="fail">not converged</td><td class="fail">invalid number</td></tr>
+<tr><th class="case">case3375wp</th><td>3,374</td><td class="ours best">0.76</td><td>0.93</td><td>1.50</td><td>4.07</td><td>4.98</td><td>2.37</td><td class="fail">error</td><td>9.85</td><td>3.93</td><td class="fail">error</td><td class="fail">not converged</td><td class="fail">invalid number</td></tr>
+</tbody>
+<tbody><tr class="group"><th colspan="14">Large cases: 5,000 buses and more</th></tr>
+<tr><th class="case">case6468rte</th><td>6,468</td><td class="ours best">1.45</td><td>1.80</td><td>2.75</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">time limit</td><td>60.79</td><td>46.14</td><td>44.53</td><td>35.10</td><td class="fail">not converged</td><td>106.59</td></tr>
+<tr><th class="case">case6470rte</th><td>6,470</td><td class="ours best">1.85</td><td>2.16</td><td>4.99</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">iteration limit</td><td>64.48</td><td class="fail">time limit</td><td class="fail">iteration limit</td><td class="fail">iteration limit</td><td class="fail">not converged</td><td class="fail">time limit</td></tr>
+<tr><th class="case">case6495rte</th><td>6,495</td><td class="ours best">2.18</td><td>2.20</td><td>3.85</td><td class="fail">not converged</td><td class="fail">time limit</td><td>161.69</td><td>44.34</td><td>26.44</td><td>32.01</td><td>17.01</td><td class="fail">not converged</td><td>215.05</td></tr>
+<tr><th class="case">case6515rte</th><td>6,515</td><td class="ours best">1.89</td><td>2.45</td><td>4.86</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">time limit</td><td>37.59</td><td>15.27</td><td>30.07</td><td>17.76</td><td class="fail">not converged</td><td class="fail">time limit</td></tr>
+<tr><th class="case">case8387pegase</th><td>8,387</td><td class="ours best">4.25</td><td>6.90</td><td>20.27</td><td>27.39</td><td>210.35</td><td class="fail">time limit</td><td class="fail">error</td><td class="fail">error</td><td class="fail">error</td><td class="fail">infeasible</td><td class="fail">killed</td><td class="fail">error</td></tr>
+<tr><th class="case">case9241pegase</th><td>9,241</td><td class="ours best">3.25</td><td>3.46</td><td>11.60</td><td>15.36</td><td>117.55</td><td>167.84</td><td class="fail">error</td><td>31.62</td><td>22.32</td><td>29.33</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case_ACTIVSg10k</th><td>10,000</td><td class="ours best">2.31</td><td>3.49</td><td>11.69</td><td class="fail">not converged</td><td>86.79</td><td>40.14</td><td>112.22</td><td>56.89</td><td>44.52</td><td>102.15</td><td class="fail">not converged</td><td>126.87</td></tr>
+<tr><th class="case">case13659pegase</th><td>13,659</td><td class="ours">5.52</td><td class="best">4.72</td><td>25.05</td><td class="fail">not converged</td><td class="fail">time limit</td><td class="fail">time limit</td><td>218.66</td><td class="fail">time limit</td><td class="fail">time limit</td><td class="fail">time limit</td><td class="fail">not converged</td><td class="fail">error</td></tr>
+<tr><th class="case">case_ACTIVSg25k</th><td>25,000</td><td class="ours best">5.95</td><td>10.41</td><td>25.01</td><td class="fail">not converged</td><td>107.10</td><td>37.78</td><td>170.21</td><td>90.90</td><td>78.81</td><td>90.45</td><td class="fail">killed</td><td>266.64</td></tr>
+<tr><th class="case">case_ACTIVSg70k</th><td>70,000</td><td class="ours best">21.15</td><td>35.24</td><td>94.86</td><td class="fail">not converged</td><td>287.88</td><td>188.62</td><td class="fail">time limit</td><td class="fail">time limit</td><td>241.42</td><td>300.76</td><td class="fail">error</td><td class="fail">time limit</td></tr>
+</tbody></table>
+<p>≠ objective differs from MATPOWER's by more than 0.001 (relative): not the same problem, left out of the speedups.</p>
+<p>Objective mismatches (relative difference to MATPOWER's objective &gt; 0.001):</p>
+<ul>
+<li>case6ww (MATPOWER 3143.97): pandapower 3134.35 (-3.1e-03)</li>
+<li>case9 (MATPOWER 5296.69): pandapower 5303.75 (+1.3e-03)</li>
+<li>case9Q (MATPOWER 5301.1): pandapower 5324.52 (+4.4e-03)</li>
+<li>case30 (MATPOWER 576.892): pandapower 578.486 (+2.8e-03)</li>
+<li>case30Q (MATPOWER 623.006): Ours 576.892 (-7.4e-02); Ours Ipopt 576.892 (-7.4e-02); Ours Ipopt MA57 576.892 (-7.4e-02); PowerModels 576.892 (-7.4e-02); ExaModels Ipopt 576.892 (-7.4e-02); ExaModels MadNLP 576.892 (-7.4e-02); Gravity 576.892 (-7.4e-02); pandapower 633.889 (+1.7e-02)</li>
+<li>case30pwl (MATPOWER 5835.07): ExaModels Ipopt 0.72 (-1.0e+00); ExaModels MadNLP 0.72 (-1.0e+00); Gravity 72 (-9.9e-01); pandapower 5967.98 (+2.3e-02)</li>
+<li>case33mg (MATPOWER 77.6902): pandapower 78.52 (+1.1e-02)</li>
+<li>case_RTS_GMLC (MATPOWER 231536): ExaModels Ipopt 238402 (+3.0e-02); ExaModels MadNLP 238402 (+3.0e-02); Gravity 3.05356e+08 (+1.3e+03)</li>
+<li>case_ACTIVSg500 (MATPOWER 72578.3): pandapower 71927.5 (-9.0e-03)</li>
+<li>case3120sp (MATPOWER 2.1427e+06): Gravity 2.14498e+06 (+1.1e-03)</li>
+</ul>
+<p>Why objectives differ:</p>
+<ul>
+<li><code>case9Q</code> and <code>case30Q</code> have reactive-power costs. Only MATPOWER includes them; our program and
+  the other packages minimise the active-power cost alone, and agree with each other (on <code>case9Q</code>
+  the difference, 0.08 %, is below the 0.1 % mark).</li>
+<li><code>case30pwl</code> and <code>case_RTS_GMLC</code> have piecewise-linear costs. ExaModels and Gravity treat
+  them as polynomial costs, so they minimise a different function.</li>
+<li>Our costs: apart from <code>case9Q</code> and <code>case30Q</code>, ParIPM's cost is within 1e-5 of MATPOWER's on all 49 cases that both solve (on 48 of them within 1e-6). With Ipopt the cost on <code>case33mg</code> is 0.04 % above MATPOWER's (not marked, below 0.1 %): the total cost is small or flat, and Ipopt stops at the default tolerance 1e-6 while the cost is still decreasing slowly; with <code>--tol 1e-8</code> it reaches MATPOWER's cost.</li>
+<li>pandapower's objectives differ by 0.1 % to 2.3 %. Its MATPOWER import changes the model
+  slightly (for example, branch limits become current limits).</li>
+</ul>
+<p>Notes on the failures:</p>
+<ul>
+<li><em>infeasible</em>: the solver stopped at a point of local infeasibility.</li>
+<li><em>invalid number</em>: the solver stopped because a function value was not a number.</li>
+<li><em>restoration failed</em>: Ipopt's feasibility restoration phase failed.</li>
+<li><em>search direction too small</em>: MadNLP stopped because its steps became too small.</li>
+<li><em>feasible point</em>: Ipopt stopped with status 6 (Feasible_Point_Found), at a feasible point
+  that is not shown to be optimal.</li>
+<li><em>unknown</em>: the package returned the status <code>unknown</code> and no solution.</li>
+<li>Our program fails on 14 cases: <code>case9target</code>, <code>case10ba</code>, <code>case16am</code>, <code>case16ci</code>, <code>case17me</code>, <code>case28da</code>, <code>case70da</code>, <code>case85</code>, <code>case94pi</code>, <code>case118zh</code>, <code>case136ma</code>, <code>case145</code>, <code>case1197</code>, <code>case_SyntheticUSA</code>. One of them is solved by another setup: <code>case16am</code> (PowerModels); no setup solves the others.</li>
+<li><em>error</em>: the package stopped with an error before or while solving. Most of these are
+  reader errors: Egret rejects branches with a zero tap ratio and a phase shift; PowerModels
+  cannot set some infinite bounds; Gravity's reader does not finish on a few files.</li>
+<li>pandapower: most failures happen in its MATPOWER import (<code>from_mpc</code>). Lines between buses of
+  different base voltage become impedance elements, and PIPS then stops after two iterations.
+  pandapower's own copy of case118 converges, so these failures say little about PIPS itself.
+  A bug in the importer of pandapower 3.2.1 (IndexError on such cases) was patched for these
+  runs.</li>
+<li><em>killed</em>: the run did not finish within the time given to it.</li>
+<li><em>time limit</em>, <em>iteration limit</em>: the solver stopped at its own limit (300 s, 1000 iterations;
+  MIPS 150 iterations).</li>
+<li><em>not run</em>: the result file has no line for this case.</li>
+</ul>
+
+</main>
+<footer>Generated 2026-12-09 from the benchmark result files by scripts/make_comparison_doc.py and scripts/make_comparison_html.py.</footer>
+</body>
+</html>

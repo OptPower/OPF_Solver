@@ -1,0 +1,12 @@
+LIBRARY libparldl.dll
+EXPORTS
+    parldl_default_options
+    parldl_create
+    parldl_destroy
+    parldl_analyse
+    parldl_analyse_coord
+    parldl_factor
+    parldl_solve
+    parldl_get_info
+    parldl_get_perm
+    parldl_version

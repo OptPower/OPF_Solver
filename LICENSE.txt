@@ -1,0 +1,58 @@
+ParLDL-OPF Licence, version 1.0
+
+Copyright (c) 2026, the authors of ParLDL-OPF. All rights reserved.
+
+This licence covers the parts of this package written by the authors of ParLDL-OPF (the
+"Software"):
+
+  - the ParLDL sparse LDL^T solver (libparldl.dll and the ParLDL code in the other binaries);
+  - the ParIPM interior point solver (the ParIPM code in opf_solve.exe and in the opfsolve MEX
+    files);
+  - the OPF solver (opf_solve.exe and the OPF code in the opfsolve MEX files);
+  - the MATLAB and Octave interfaces (the interface code of the MEX files, and the .m files);
+  - the examples and the documentation.
+
+It does not cover the third-party components that the package contains (Ipopt, including the
+changes made to it for this package; MUMPS; METIS; OpenBLAS; SuiteSparse; the GCC runtime;
+winpthreads; the MATPOWER test cases). They remain under their own licences, listed in
+licenses\THIRD_PARTY.md, and those licences apply to them.
+
+
+1. Academic and non-commercial use
+
+   You may, free of charge, use, copy and modify the Software for academic and other
+   non-commercial purposes, such as teaching, academic research, and studies whose results
+   are published or made freely available.
+
+   You may give copies of the Software, original or modified, to others for the same
+   purposes, under this licence, provided that:
+     a) this licence and all copyright notices are kept with every copy;
+     b) modified copies state that they were modified;
+     c) no fee is charged beyond the cost of providing the copy.
+
+
+2. Commercial use
+
+   Any other use requires a separate written licence agreement with the copyright holder of
+   ParLDL-OPF, whose terms are negotiated. This includes in particular:
+     a) use by or for a company or other for-profit organisation, including internal use,
+        consulting and contract research;
+     b) use in or with a product or service that is sold, licensed or offered for a fee;
+     c) distribution for a fee, or as part of a commercial product.
+
+   To obtain a commercial licence, contact the copyright holder of ParLDL-OPF.
+
+
+3. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+   FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.
+
+
+4. Termination
+
+   The rights granted by this licence end automatically if you do not comply with it.

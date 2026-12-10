@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParLDL-OPF 1.3 — User Manual</title>
+<style>
+:root { --ink: #1f2328; --muted: #59636e; --line: #d0d7de; --head: #f3f5f7; --code: #f6f8fa; --link: #0b5cad; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); background: #fff;
+       font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+header, main, footer { max-width: 980px; margin: 0 auto; padding: 0 28px; }
+header { padding-top: 30px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+.sub { margin: 0; color: var(--muted); }
+h2 { font-size: 22px; margin: 38px 0 12px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 26px 0 8px; }
+h4 { font-size: 15px; margin: 20px 0 6px; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+hr { display: none; }
+li { margin: 3px 0; }
+code { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 0.88em;
+       background: var(--code); padding: 0 2px; border-radius: 3px; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px;
+      overflow-x: auto; line-height: 1.4; }
+pre code { background: none; padding: 0; font-size: 13px; }
+table { border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; }
+thead th { background: var(--head); font-weight: 600; }
+footer { margin-top: 36px; margin-bottom: 32px; padding-top: 10px; border-top: 1px solid var(--line);
+         font-size: 12.5px; color: var(--muted); }
+@media print {
+  @page { size: A4 portrait; margin: 14mm 13mm 15mm;
+          @bottom-left { content: "ParLDL-OPF 1.3: User Manual"; font: 7.5pt "Segoe UI", Arial, sans-serif; color: #59636e; }
+          @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7.5pt "Segoe UI", Arial, sans-serif;
+                          color: #59636e; } }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 9.5pt; line-height: 1.42; }
+  header, main, footer { max-width: none; padding-left: 0; padding-right: 0; }
+  header { padding-top: 0; }
+  h1 { font-size: 20pt; }
+  h2 { font-size: 14pt; margin-top: 18pt; break-after: avoid; }
+  h3, h4 { break-after: avoid; }
+  #contents { break-before: avoid; }
+  #contents + ol { break-after: page; }
+  table { font-size: 8.3pt; }
+  th, td { padding: 3px 6px; }
+  tr, pre { break-inside: avoid; }
+  pre { white-space: pre-wrap; word-break: break-all; padding: 6px 8px; }
+  pre code { font-size: 7.8pt; }
+  a { color: var(--ink); }
+  footer { margin-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>ParLDL-OPF 1.3 — User Manual</h1>
+<p class="sub">AC optimal power flow, the ParLDL sparse LDLᵀ solver and Ipopt for Windows x64: command line, MATLAB, Octave, C/C++</p>
+</header>
+<main>
+<p>AC optimal power flow (OPF) solver, the ParLDL parallel sparse LDLᵀ solver, and Ipopt 3.14
+built with ParLDL, for Windows x64. Each component is usable from the command line, from
+MATLAB and GNU Octave (MEX), and from C/C++ (library and headers).</p>
+<hr>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-what-is-in-the-package">What is in the package</a></li>
+<li><a href="#2-requirements">Requirements</a></li>
+<li><a href="#3-folder-layout">Folder layout</a></li>
+<li><a href="#4-quick-start">Quick start</a></li>
+<li><a href="#5-opf-solver">OPF solver</a></li>
+<li><a href="#6-parldl-linear-solver">ParLDL linear solver</a></li>
+<li><a href="#7-ipopt">Ipopt</a></li>
+<li><a href="#8-gnu-octave">GNU Octave</a></li>
+<li><a href="#9-threads-and-environment-variables">Threads and environment variables</a></li>
+<li><a href="#10-performance">Performance</a></li>
+<li><a href="#11-troubleshooting">Troubleshooting</a></li>
+<li><a href="#12-licences">Licences</a></li>
+<li><a href="#13-rebuilding-from-source">Rebuilding from source</a></li>
+</ol>
+<hr>
+<h2 id="1-what-is-in-the-package">1. What is in the package</h2>
+<table>
+<thead><tr>
+<th>Component</th>
+<th>Command line</th>
+<th>MATLAB / Octave</th>
+<th>C / C++</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>OPF solver</strong>: AC OPF of a MATPOWER case file</td>
+<td><code>bin\opf_solve.exe</code></td>
+<td><code>opfsolve</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>ParLDL</strong>: parallel multifrontal LDLᵀ for sparse symmetric indefinite matrices</td>
+<td><code>bin\parldl_example.exe</code> (demo)</td>
+<td><code>ParLDL</code>, <code>parldl_solve</code></td>
+<td><code>include\parldl.h</code>, <code>lib\libparldl.dll.a</code>, <code>bin\libparldl.dll</code></td>
+</tr>
+<tr>
+<td><strong>Ipopt 3.14.14</strong> with ParLDL (default), MUMPS</td>
+<td><code>bin\ipopt_hs071_c.exe</code>, <code>bin\ipopt_hs071_cpp.exe</code> (demos)</td>
+<td><code>ipopt</code></td>
+<td><code>include\coin-or\*.hpp</code>, <code>IpStdCInterface.h</code>, <code>lib\libipopt.dll.a</code>, <code>bin\libipopt-3.dll</code></td>
+</tr>
+</tbody>
+</table>
+<p>The OPF solver uses <strong>ParIPM</strong>, the package's own parallel interior point solver, with
+ParLDL (section 5.7). Ipopt with ParLDL can be chosen instead (<code>-n ipopt</code>,
+<code>nlp_solver = 'ipopt'</code>). This Ipopt is patched to parallelise its own vector and sparse-matrix
+operations with OpenMP; these parallel operations return results that are identical, bit for
+bit, to Ipopt's serial code.</p>
+<p>New in version 1.1: the OPF can also be solved with ParIPM in place of Ipopt (section 5.7).</p>
+<p>New in version 1.2: ParIPM is more robust on cases with a poor starting point (section 5.7):
+it starts the bound multipliers from the barrier parameter, keeps the barrier parameter from
+falling faster than the duality gap allows, and when a solve fails it tries again from the
+starting point with other methods. On the 198 PGLib-OPF cases it reaches the reference cost on
+all 198 (Ipopt: 181). Its options can be set with <code>--paripm</code> and <code>opts.paripm</code>.</p>
+<p>New in version 1.3: ParIPM is the default solver of the OPF solver in all interfaces (command
+line, MATLAB, Octave). Ipopt, the default of versions 1.0 to 1.2, is chosen with <code>-n ipopt</code>
+(MATLAB and Octave: <code>nlp_solver = 'ipopt'</code>) or the environment variable <code>OPF_NLP_ENGINE=ipopt</code>.
+The options that only Ipopt uses (<code>--ipopt</code>, <code>-s</code>, <code>opts.ipopt</code>, <code>opts.solver</code>) take effect
+with Ipopt; without <code>-n ipopt</code>, ParIPM solves and a warning says that it did not use them.
+<code>COMPARISON.html</code> was measured again with this version. New ParIPM option
+<code>centrality_correctors</code> (section 5.7). <code>opf_solve</code> writes the solution as text (<code>results.txt</code>:
+Vm, Va of the buses; Pg, Qg and cost of the generators); <code>results.m</code> and the CSV files need <code>--matpower</code>,
+the application's files <code>--app-files</code> (section 5.4). Its summary splits the time into reading,
+model, solver and output.</p>
+<h2 id="2-requirements">2. Requirements</h2>
+<ul>
+<li>Windows 10 or 11, 64 bit.</li>
+<li>A CPU with AVX2 and FMA (Intel Haswell / AMD Excavator, 2013, or later). ParLDL's
+numerical kernels are compiled for x86-64-v3.</li>
+<li>For the MATLAB interfaces: MATLAB R2020b or later (64 bit). No compiler is needed to use
+them.</li>
+<li>For the Octave interfaces: GNU Octave 11 (64 bit, the Windows installer of octave.org;
+tested with 11.1.0). No compiler is needed.</li>
+<li>To compile your own programs against the libraries: MinGW-w64 GCC (the libraries were
+built with GCC 13 of MSYS2 <code>mingw64</code>). The C interfaces of ParLDL and Ipopt can also be
+used from other compilers (section 6.2, section 7.2).</li>
+</ul>
+<p>All runtime DLLs are included, and nothing needs to be on <code>PATH</code>:</p>
+<ul>
+<li><code>bin\</code> holds the DLLs of the programs and C/C++ libraries.</li>
+<li>The MATLAB MEX files in <code>matlab\</code> need no DLLs: Ipopt, MUMPS, ParLDL, SuiteSparse, OpenBLAS
+and the MinGW runtime are linked into them. They use only Windows' and MATLAB's own DLLs, so
+other MATLAB toolboxes that bring their own MinGW DLLs cannot interfere with them.</li>
+<li><code>octave\</code> holds the DLLs of the Octave MEX files, which are built differently (section 8).
+Do not copy DLLs between these folders.</li>
+</ul>
+<h2 id="3-folder-layout">3. Folder layout</h2>
+<pre><code>README.md            short overview
+USER_MANUAL.html     this manual (also .pdf)
+COMPARISON.html      comparison with other open-source OPF packages (also .pdf)
+LICENSE.txt          licence of ParLDL-OPF (academic use free, commercial use by agreement)
+VERSION.txt
+bin\                 opf_solve.exe, example programs, all DLLs
+lib\                 import libraries (libparldl.dll.a, libipopt.dll.a), parldl.def
+include\             parldl.h, coin-or\ (Ipopt headers)
+matlab\              opfsolve, ParLDL, parldl_solve, ipopt, ipopt_auxdata (MEX files + help) and examples; no DLLs
+octave\              the same functions and examples for GNU Octave 11, with their DLLs
+examples\            sources: parldl_c\, ipopt_c\, ipopt_cpp\ (with build_mingw.bat), opf\
+cases\               MATPOWER test cases (case9 ... case9241pegase)
+licenses\            licence texts of the components
+</code></pre>
+<h2 id="4-quick-start">4. Quick start</h2>
+<p><strong>OPF from the command line</strong></p>
+<pre><code class="lang-bat">cd release\bin
+opf_solve ..\cases\case118.m
+</code></pre>
+<p>This prints ParIPM's iterations and a summary. The results go to the folder <code>case118_opf</code>
+in the current folder (section 5.4). With <code>-n ipopt</code> the case is solved with Ipopt instead
+(section 5.7).</p>
+<p><strong>OPF from MATLAB</strong></p>
+<pre><code class="lang-matlab">addpath(&#39;C:\path\to\release\matlab&#39;)
+res = opfsolve(&#39;C:\path\to\release\cases\case118.m&#39;);
+res.f                 % generation cost ($/h)
+res.bus(:, [1 8 9 14])  % bus number, Vm, Va (deg), LMP ($/MWh)
+</code></pre>
+<p><strong>Solving a symmetric indefinite system with ParLDL in MATLAB</strong></p>
+<pre><code class="lang-matlab">F = ParLDL(K);        % analyse + factorize (K sparse symmetric)
+x = F \ b;            % solve
+[npos, nneg, nzero] = inertia(F)
+</code></pre>
+<p><strong>Ipopt in MATLAB</strong>: run <code>example_ipopt_hs071</code> in the <code>matlab</code> folder.</p>
+<p><strong>GNU Octave</strong>: the same, with the <code>octave</code> folder:</p>
+<pre><code class="lang-matlab">addpath(&#39;C:\path\to\release\octave&#39;)
+res = opfsolve(&#39;C:\path\to\release\cases\case118.m&#39;);
+example_opf, example_parldl, example_ipopt_hs071
+</code></pre>
+<hr>
+<h2 id="5-opf-solver">5. OPF solver</h2>
+<h3 id="51-model">5.1 Model</h3>
+<p>The OPF is the standard AC OPF in polar coordinates, as in MATPOWER:</p>
+<ul>
+<li><strong>Variables</strong>: bus voltage angles and magnitudes, generator active and reactive outputs.</li>
+<li><strong>Objective</strong>: total generation cost (polynomial costs up to quadratic, piecewise-linear
+costs).</li>
+<li><strong>Constraints</strong>:<ul>
+<li>active and reactive power balance at every bus;</li>
+<li>voltage magnitude limits;</li>
+<li>generator P and Q limits;</li>
+<li>branch apparent-power limits <code>|S| ≤ RATE_A</code> at both ends of every in-service branch with
+<code>RATE_A &gt; 0</code> (can be switched off);</li>
+<li>branch angle-difference limits <code>ANGMIN ≤ VA(from) − VA(to) ≤ ANGMAX</code> of every in-service
+branch (can be switched off). As in MATPOWER, a limit of 0 or beyond −360° / 360° is no
+limit; most MATPOWER cases have none, the PGLib-OPF cases have them on every branch.</li>
+</ul>
+</li>
+</ul>
+<p>Not modelled (they are ignored if present in the case file):</p>
+<ul>
+<li>reactive-power cost rows of <code>gencost</code> (rows ng+1 … 2·ng);</li>
+<li>DC lines (<code>mpc.dcline</code>);</li>
+<li>generator capability curves (<code>PC1</code> … <code>QC2MAX</code>) and ramp limits;</li>
+<li>polynomial costs of degree &gt; 2 (only their quadratic part is used, with a warning).</li>
+</ul>
+<p>Isolated buses (type 4) and out-of-service generators and branches are excluded, as in
+MATPOWER. The voltage angles are reported with the first reference bus (type 3) at its angle
+from the case file.</p>
+<p>The solver is Ipopt with the ParLDL linear solver, or ParIPM (section 5.7) if selected.
+Defaults: tolerance 1e-6, at most 1000 iterations, adaptive barrier update, starting point
+taken from the case data.</p>
+<h3 id="52-case-files">5.2 Case files</h3>
+<p>The input is a MATPOWER case file (<code>.m</code>, version 2 format) with the data as numeric tables:</p>
+<pre><code class="lang-matlab">function mpc = mycase
+mpc.version = &#39;2&#39;;
+mpc.baseMVA = 100;
+mpc.bus = [ ... ];
+mpc.gen = [ ... ];
+mpc.branch = [ ... ];
+mpc.gencost = [ ... ];
+</code></pre>
+<ul>
+<li>Any <code>baseMVA</code> is accepted (branch impedances are converted internally).</li>
+<li><code>Inf</code> and <code>-Inf</code> are accepted in the tables. Comments and other tables (<code>mpc.bus_name</code>,
+<code>mpc.gentype</code>, <code>mpc.areas</code>, …) are skipped.</li>
+<li><p>Some case files compute their data with MATLAB statements after the tables: most
+distribution cases give loads in kW and impedances in ohms. <code>opf_solve</code> refuses such files
+with an error that names the statement; convert them once with MATPOWER:</p>
+<pre><code class="lang-matlab">savecase(&#39;case33bw_plain.m&#39;, loadcase(&#39;case33bw&#39;))
+</code></pre>
+<p>In MATLAB, <code>opfsolve</code> does this conversion automatically when MATPOWER is on the path.</p>
+</li>
+<li>A case without <code>gencost</code> is solved as a feasibility problem (cost 0).</li>
+</ul>
+<h3 id="53-command-line-opf_solve">5.3 Command line: <code>opf_solve</code></h3>
+<pre><code>opf_solve &lt;case.m&gt; [options]
+</code></pre>
+<table>
+<thead><tr>
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-o, --out DIR</code></td>
+<td>output folder</td>
+<td><code>&lt;case&gt;_opf</code> in the current folder</td>
+</tr>
+<tr>
+<td><code>-n, --nlp-solver NAME</code></td>
+<td>nonlinear solver: <code>paripm</code>, or <code>ipopt</code> (section 5.7)</td>
+<td><code>paripm</code></td>
+</tr>
+<tr>
+<td><code>-s, --solver NAME</code></td>
+<td>Ipopt linear solver, with <code>-n ipopt</code>: <code>parldl</code>, <code>mumps</code> (ParIPM always uses ParLDL)</td>
+<td><code>parldl</code></td>
+</tr>
+<tr>
+<td><code>-t, --threads N</code></td>
+<td>number of threads</td>
+<td>all logical processors</td>
+</tr>
+<tr>
+<td><code>--max-iter N</code></td>
+<td>iteration limit</td>
+<td>1000</td>
+</tr>
+<tr>
+<td><code>--max-time S</code></td>
+<td>time limit in seconds (Ipopt's <code>max_cpu_time</code>, which measures elapsed time on Windows; ParIPM: elapsed time)</td>
+<td>1200</td>
+</tr>
+<tr>
+<td><code>--tol X</code></td>
+<td>tolerance</td>
+<td>1e-6</td>
+</tr>
+<tr>
+<td><code>--no-thermal</code></td>
+<td>without branch flow limits</td>
+<td>with limits</td>
+</tr>
+<tr>
+<td><code>--no-angle-limits</code></td>
+<td>without the branch angle-difference limits</td>
+<td>with limits</td>
+</tr>
+<tr>
+<td><code>--sequential</code></td>
+<td>evaluate the model functions sequentially (same results, slower)</td>
+<td>parallel</td>
+</tr>
+<tr>
+<td><code>--full-flow</code></td>
+<td>the application's multi-step flow: feasibility steps first, then the OPF with transformer tap/shift and shunt controls</td>
+<td>single OPF solve</td>
+</tr>
+<tr>
+<td><code>--ipopt "NAME VALUE"</code></td>
+<td>any further Ipopt option, repeatable, e.g. <code>--ipopt "mu_strategy monotone"</code> (with <code>-n ipopt</code>; not used by ParIPM)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--paripm "NAME VALUE"</code></td>
+<td>a further ParIPM option, repeatable, e.g. <code>--paripm "fallback none"</code> (section 5.7)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>-p, --print-level N</code></td>
+<td>output level of the solver, 0 = none, 5 = one line per iteration</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>--timing</code></td>
+<td>timing statistics of the solver at the end</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>-q, --quiet</code></td>
+<td>only the summary on the console; all other output goes to <code>opf.log</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>--matpower</code></td>
+<td>also write <code>results.m</code> (MATPOWER case with the solution), <code>bus.csv</code>, <code>gen.csv</code>, <code>branch.csv</code> (section 5.4)</td>
+<td>not written</td>
+</tr>
+<tr>
+<td><code>--app-files</code></td>
+<td>also write the application's files <code>opfsol_states.txt</code> and <code>opfsol_cases.raw</code></td>
+<td>not written</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit codes</strong>:</p>
+<ul>
+<li>0: optimal solution found;</li>
+<li>1: the computation ran but found no optimal solution (see the status);</li>
+<li>2: error (file not found, invalid case file or option).</li>
+</ul>
+<p>Example:</p>
+<pre><code class="lang-bat">opf_solve D:\cases\case9241pegase.m -q -t 8 -o D:\results\pegase
+</code></pre>
+<pre><code>case        D:/cases/case9241pegase.m
+solver      ParIPM with ParLDL
+status      Solve_Succeeded (0)
+objective   315911.8924 $/h
+iterations  69
+buses 9241, generators 1445, branches 16049
+time        2.879 s (read 0.099, model 0.239, solver 2.508, output 0.033)
+results     D:/results/pegase/results.txt
+</code></pre>
+<h3 id="54-output-files">5.4 Output files</h3>
+<p>The output folder holds the following files.</p>
+<table>
+<thead><tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>results.txt</code></td>
+<td>the solution as text: for every bus its number, <code>Vm</code> (p.u.) and <code>Va</code> (degrees); for every generator its row in the case's gen table, bus number, status, <code>Pg</code> (MW), <code>Qg</code> (MVAr) and cost ($/h: the case's <code>gencost</code> at <code>Pg</code>; 0 out of service); a header with the case, the solver, the status and the total cost, and at the end the sum of the generator costs. Lines starting with <code>#</code> are comments</td>
+</tr>
+<tr>
+<td><code>summary.txt</code></td>
+<td>the summary printed at the end</td>
+</tr>
+<tr>
+<td><code>opf.log</code></td>
+<td>the full output (with <code>-q</code>)</td>
+</tr>
+<tr>
+<td><code>config.ini</code>, <code>ipopt.opt</code></td>
+<td>the settings of the run (re-usable with the application's own driver)</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>--matpower</code> (the default before version 1.3) also:</p>
+<table>
+<thead><tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>results.m</code></td>
+<td>the case with the solution, as a MATPOWER case file. <code>mpc = results</code> in MATLAB gives the tables of section 5.5 and the fields <code>f</code>, <code>success</code>, <code>status</code>, <code>status_text</code>, <code>iterations</code>, <code>et</code>, <code>nlp_solver</code></td>
+</tr>
+<tr>
+<td><code>bus.csv</code></td>
+<td><code>bus, type, Pd_MW, Qd_MVAr, Vm_pu, Va_deg, Vmin_pu, Vmax_pu, lam_P_per_MWh, lam_Q_per_MVArh</code></td>
+</tr>
+<tr>
+<td><code>gen.csv</code></td>
+<td><code>row, bus, status, Pg_MW, Qg_MVAr, Pmin_MW, Pmax_MW, Qmin_MVAr, Qmax_MVAr, Vg_pu</code></td>
+</tr>
+<tr>
+<td><code>branch.csv</code></td>
+<td><code>row, from, to, status, Pf_MW, Qf_MVAr, Pt_MW, Qt_MVAr, Sf_MVA, St_MVA, rateA_MVA, loading_pct</code></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>--app-files</code>: <code>opfsol_states.txt</code> and <code>opfsol_cases.raw</code>, the application's own result
+files (system states, and the solved case in PSS/E 33 format). <code>--no-files</code>, which switched
+them off in earlier versions, is still accepted.</p>
+<p>The line <code>time</code> of the summary gives the total time and its parts: <code>read</code> (reading and
+preparing the case), <code>model</code> (building the OPF model and the data processing around the
+solve), <code>solver</code> (ParIPM or Ipopt itself, with the function evaluations) and <code>output</code> (the
+solution tables and the result files).</p>
+<p>Rows are in the order of the case file. <code>lam_P</code> is the locational marginal price of active
+power ($/MWh) and <code>lam_Q</code> that of reactive power ($/MVArh), as MATPOWER's <code>LAM_P</code> and
+<code>LAM_Q</code>. Flows are at the from (<code>f</code>) and to (<code>t</code>) end of each branch, positive into the
+branch.</p>
+<h3 id="55-matlab-and-octave-opfsolve">5.5 MATLAB and Octave: <code>opfsolve</code></h3>
+<pre><code class="lang-matlab">res = opfsolve(casefile)
+res = opfsolve(casefile, opts)
+</code></pre>
+<p><code>casefile</code> can be any of:</p>
+<ul>
+<li>the path of a case file;</li>
+<li>the name of a case file on the MATLAB path (<code>'case9'</code>);</li>
+<li>with MATPOWER on the path: a MATPOWER case struct, or a case file whose MATLAB code
+computes the data.</li>
+</ul>
+<p><strong>Options</strong> (fields of <code>opts</code>):</p>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nlp_solver</code></td>
+<td>nonlinear solver: <code>'paripm'</code>, or <code>'ipopt'</code> (section 5.7)</td>
+<td><code>'paripm'</code></td>
+</tr>
+<tr>
+<td><code>solver</code></td>
+<td>Ipopt linear solver, with <code>nlp_solver = 'ipopt'</code>: <code>'parldl'</code> or <code>'mumps'</code> (ParIPM always uses ParLDL)</td>
+<td><code>'parldl'</code></td>
+</tr>
+<tr>
+<td><code>threads</code></td>
+<td>number of threads, 0 = all</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>max_iter</code>, <code>max_time</code>, <code>tol</code></td>
+<td>limits and tolerance of the solver</td>
+<td>1000, 1200 s, 1e-6</td>
+</tr>
+<tr>
+<td><code>thermal</code></td>
+<td>branch flow limits</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>angle_limits</code></td>
+<td>branch angle-difference limits</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>openmp</code></td>
+<td>parallel function evaluation</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>full_flow</code></td>
+<td>multi-step flow with controls (as <code>--full-flow</code>)</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>verbose</code></td>
+<td>0 nothing, 1 one summary line, 2 the solver's iterations</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>print_level</code></td>
+<td>print level of the solver for <code>verbose = 2</code> and the log</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>ipopt</code></td>
+<td>struct of further Ipopt options, e.g. <code>struct('mu_strategy','monotone')</code> (with <code>nlp_solver = 'ipopt'</code>; not used by ParIPM)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>paripm</code></td>
+<td>struct of further ParIPM options, e.g. <code>struct('fallback','none')</code> (section 5.7)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>out</code></td>
+<td>work folder for the log and settings</td>
+<td><code>tempdir/opfsolve_&lt;case&gt;</code></td>
+</tr>
+<tr>
+<td><code>write_files</code></td>
+<td>also write <code>opfsol_states.txt</code> and <code>opfsol_cases.raw</code></td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Result</strong> <code>res</code>:</p>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>success</code></td>
+<td>true if the solver found an optimal solution (status 0)</td>
+</tr>
+<tr>
+<td><code>status</code>, <code>status_text</code></td>
+<td>return status in Ipopt's terms (table in section 7.3); ParIPM reports its result in the same terms</td>
+</tr>
+<tr>
+<td><code>nlp_solver</code></td>
+<td>the solver that computed the result: <code>'ipopt'</code> or <code>'paripm'</code></td>
+</tr>
+<tr>
+<td><code>et</code>, <code>time_read</code>, <code>time_model</code>, <code>time_solver</code>, <code>time_output</code></td>
+<td>total time and its parts in seconds, as the line <code>time</code> of the command line's summary (section 5.4); <code>time_solve</code> = <code>time_model</code> + <code>time_solver</code></td>
+</tr>
+<tr>
+<td><code>f</code></td>
+<td>generation cost ($/h)</td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>iterations of the solver</td>
+</tr>
+<tr>
+<td><code>baseMVA</code></td>
+<td>of the case file</td>
+</tr>
+<tr>
+<td><code>bus</code></td>
+<td>MATPOWER bus columns 1–13 (<code>VM</code> = 8 and <code>VA</code> = 9 from the solution), 14 <code>LAM_P</code> ($/MWh), 15 <code>LAM_Q</code> ($/MVArh)</td>
+</tr>
+<tr>
+<td><code>gen</code></td>
+<td>MATPOWER gen columns 1–10 (<code>PG</code> = 2, <code>QG</code> = 3, <code>VG</code> = 6 from the solution)</td>
+</tr>
+<tr>
+<td><code>branch</code></td>
+<td>MATPOWER branch columns 1–13, 14–17 <code>PF</code>, <code>QF</code>, <code>PT</code>, <code>QT</code></td>
+</tr>
+<tr>
+<td><code>gencost</code></td>
+<td>the cost table of the case</td>
+</tr>
+<tr>
+<td><code>casefile</code>, <code>work_folder</code>, <code>log_file</code>, <code>warnings</code></td>
+</tr>
+</tbody>
+</table>
+<p>Column positions are MATPOWER's, so <code>define_constants</code> works (<code>res.bus(:, LAM_P)</code>,
+<code>res.branch(:, PF)</code>). Generators and branches out of service have zero outputs and flows.</p>
+<p>Example: <code>example_opf.m</code>. Its part 3 solves a case with ParIPM, and its part 4 solves one with
+MATPOWER's <code>runopf</code> using this package's Ipopt, if MATPOWER is on the path (section 7.3).</p>
+<p><strong>Agreement with MATPOWER.</strong> These are the deviations from MATPOWER 8.1's <code>runopf</code> (MIPS,
+tolerance 1e-9) on the included cases case9, case30, case118 and case300:</p>
+<ul>
+<li>objective: relative deviation below 3e-8;</li>
+<li>voltage magnitudes: within 3e-4 pu;</li>
+<li>voltage angles: within 1e-3°;</li>
+<li>LMPs: relative deviation within 4e-4;</li>
+<li>generator outputs and branch flows: within 0.02 MW.</li>
+</ul>
+<p>case33bw (data computed by MATLAB code, baseMVA 10) gives MATPOWER's cost to 8 digits. The
+Octave version gives the same numbers.</p>
+<h3 id="56-speed">5.6 Speed</h3>
+<p>Function evaluation, ParIPM (or Ipopt's linear algebra) and ParLDL all run on all logical processors.
+For large cases, a physical-core count close to the thread count helps (<code>threads</code> option,
+<code>OMP_NUM_THREADS</code>). Typical times on an 8-core laptop:</p>
+<table>
+<thead><tr>
+<th>Case</th>
+<th>Buses</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>case2869pegase</td>
+<td>2,869</td>
+<td>0.8 s</td>
+</tr>
+<tr>
+<td>case9241pegase</td>
+<td>9,241</td>
+<td>2.3 s</td>
+</tr>
+<tr>
+<td>case_ACTIVSg25k</td>
+<td>25,000</td>
+<td>4.5 s</td>
+</tr>
+<tr>
+<td>case_ACTIVSg70k</td>
+<td>70,000</td>
+<td>17 s</td>
+</tr>
+</tbody>
+</table>
+<p>Section 10 and <code>COMPARISON.html</code> compare these times with other packages. They are times
+of the whole run with ParIPM; section 5.7 compares ParIPM with Ipopt.</p>
+<h3 id="57-paripm">5.7 ParIPM</h3>
+<p>ParIPM is the package's own interior point solver and, since version 1.3, the default solver
+of the OPF solver. Ipopt, the default of versions 1.0 to 1.2, can be chosen instead:</p>
+<pre><code class="lang-bat">opf_solve ..\cases\case9241pegase.m -n ipopt
+</code></pre>
+<pre><code class="lang-matlab">res = opfsolve(&#39;case9241pegase&#39;, struct(&#39;nlp_solver&#39;, &#39;ipopt&#39;));
+</code></pre>
+<p>Everything else stays the same: the model, the options of sections 5.3 and 5.5, the output
+files and the fields of the result.</p>
+<p><strong>What it is.</strong> ParIPM is a primal-dual interior point method of the kind that Ipopt uses in
+this OPF solver: a filter line search, an adaptive update of the barrier parameter, and a
+feasibility restoration phase. It was written for this package and contains no Ipopt code. It
+solves its linear systems with ParLDL, keeps its data in plain arrays whose sparsity patterns
+are analysed once, and runs its own work in parallel. Ipopt is a general-purpose solver with
+more layers between the model and the linear solver; ParIPM saves most of that overhead.</p>
+<p>Since version 1.2, ParIPM differs from Ipopt in three points that matter when the starting
+point is poor (for example voltages and angles far from any solution, as in the PGLib-OPF
+cases):</p>
+<ul>
+<li><strong>Starting multipliers.</strong> Each bound multiplier starts at the initial barrier parameter
+divided by the distance of the variable to its bound, so that every complementarity
+product starts at the barrier parameter. Ipopt starts them all at 1.</li>
+<li><strong>Barrier parameter.</strong> The adaptive rule does not lower the barrier parameter below the
+duality gap per bound that the current step predicts; far from a solution this keeps it
+from dropping too early.</li>
+<li><strong>Further attempts.</strong> If a solve ends at the iteration limit, with a failed restoration
+phase or with a step that cannot be computed, ParIPM solves the problem again from the
+starting point with another method, in this order until one succeeds: a feasibility phase
+before the first iteration (Levenberg–Marquardt steps that reduce the constraint violation
+within the bounds), the monotone rule for the barrier parameter, and a curvature test in
+place of the inertia test. Each attempt has the full iteration limit and the remaining
+time. The iterations and the time of all attempts are counted, and a warning says that
+further attempts were needed.</li>
+</ul>
+<p>A local infeasibility is not followed by further attempts: as with Ipopt, it is the result.
+These additions make the iterations differ from Ipopt's on most cases; the results agree
+(below).</p>
+<p><strong>Results.</strong> On the 77 MATPOWER 8.1 test cases (without case_SyntheticUSA) both solvers solve
+the same 63 cases. The costs differ by at most 2e-6 (relative), except case33mg (4e-4), where
+Ipopt stops early at the default tolerance and ParIPM's cost is the lower one. Of the 14 other
+cases, 13 are locally infeasible with both solvers; case16am ends with a failed restoration
+phase in Ipopt and at the iteration limit in ParIPM. Over the 63 cases ParIPM needs 1,602
+iterations, Ipopt 1,551.</p>
+<p>On 138 harder variants of the cases (higher loads, lower branch ratings, narrower voltage
+bands), both solve the same 53 variants. Of the 85 others, 83 end with the same kind of result;
+in two, Ipopt stops with a failed restoration phase or at the iteration limit and ParIPM finds
+local infeasibility.</p>
+<p>On the 198 cases of PGLib-OPF v23.07 (typical, congested and small-angle-difference
+variants), whose starting points are poor, ParIPM reaches the reference cost (within 0.01 %)
+on all 198 cases and Ipopt on 181, in less than half the time (56-core Xeon server, 16
+threads per run, 6 runs at a time):</p>
+<table>
+<thead><tr>
+<th>PGLib-OPF, 198 cases</th>
+<th>Ipopt</th>
+<th>ParIPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reference cost reached (0.01 %)</td>
+<td>181</td>
+<td>198</td>
+</tr>
+<tr>
+<td>further attempts needed</td>
+<td>—</td>
+<td>4</td>
+</tr>
+<tr>
+<td>solver time, all 198 cases</td>
+<td>3,587 s</td>
+<td>1,502 s</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Times.</strong> Medians of three rounds on an 8-core laptop (16 threads), on the 63 MATPOWER cases
+that both solvers solve. Solver time is the time of Ipopt or of ParIPM, including the function
+evaluations; the whole run also includes reading the case and writing the results.</p>
+<table>
+<thead><tr>
+<th>Cases</th>
+<th>Solver time, Ipopt → ParIPM</th>
+<th>Whole run, Ipopt → ParIPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all 63</td>
+<td>53.7 s → 34.9 s (1.54×)</td>
+<td>69.7 s → 50.7 s (1.38×)</td>
+</tr>
+<tr>
+<td>below 1,000 buses (38)</td>
+<td>1.05 s → 0.70 s (1.50×)</td>
+<td>4.48 s → 4.07 s (1.10×)</td>
+</tr>
+<tr>
+<td>1,000 – 9,999 buses (21)</td>
+<td>18.2 s → 13.8 s (1.32×)</td>
+<td>24.4 s → 20.0 s (1.22×)</td>
+</tr>
+<tr>
+<td>10,000 buses and more (4)</td>
+<td>34.5 s → 20.4 s (1.69×)</td>
+<td>40.9 s → 26.6 s (1.54×)</td>
+</tr>
+<tr>
+<td>case_ACTIVSg70k</td>
+<td>23.2 s → 13.1 s (1.77×)</td>
+<td>26.9 s → 16.6 s (1.62×)</td>
+</tr>
+</tbody>
+</table>
+<p>ParIPM was faster on 57 of the 63 cases. It was slower on six cases where its starting
+multipliers lead to more iterations (case4_dist, case118, case1354pegase, case_ACTIVSg2000,
+case2869pegase, case13659pegase: up to 1.3 times Ipopt's solver time). On small cases the
+whole run gains little, because reading the case and building the model take most of the
+time.</p>
+<p><strong>Options.</strong> ParIPM takes the tolerance, the iteration limit, the time limit (elapsed time),
+the number of threads and the print level from the options of sections 5.3 and 5.5. Its own
+options are set by name with <code>--paripm "NAME VALUE"</code> (repeatable) or with the struct
+<code>opts.paripm</code> in MATLAB and Octave, for example:</p>
+<pre><code class="lang-bat">opf_solve ..\cases\case9241pegase.m --paripm &quot;fallback none&quot; --paripm &quot;mu_strategy monotone&quot;
+</code></pre>
+<pre><code class="lang-matlab">res = opfsolve(&#39;case9241pegase&#39;, struct(&#39;paripm&#39;, struct(&#39;fallback&#39;, &#39;none&#39;)));
+</code></pre>
+<p>An unknown name or an invalid value is an error. The options:</p>
+<table>
+<thead><tr>
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fallback</code></td>
+<td>further attempts, a comma-separated list in the order they are tried: <code>feasibility</code> (feasibility phase), <code>monotone</code> (monotone barrier rule), <code>curvature</code> (curvature test); <code>none</code> = no further attempt</td>
+<td><code>feasibility,monotone,curvature</code></td>
+</tr>
+<tr>
+<td><code>bound_mult_init_method</code></td>
+<td>starting bound multipliers: <code>mu-based</code> (barrier parameter / distance to the bound) or <code>constant</code> (all <code>bound_mult_init_val</code>, Ipopt's rule)</td>
+<td><code>mu-based</code></td>
+</tr>
+<tr>
+<td><code>bound_mult_init_val</code></td>
+<td>value for <code>constant</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>mu_init</code></td>
+<td>initial barrier parameter</td>
+<td>0.1</td>
+</tr>
+<tr>
+<td><code>mu_strategy</code></td>
+<td><code>adaptive</code> or <code>monotone</code> (barrier parameter reduced each time the barrier problem is solved well enough)</td>
+<td><code>adaptive</code></td>
+</tr>
+<tr>
+<td><code>init_feasibility</code></td>
+<td><code>yes</code>: the feasibility phase before the first iteration of every solve (not only in a further attempt)</td>
+<td><code>no</code></td>
+</tr>
+<tr>
+<td><code>init_feas_reduction</code>, <code>init_feas_max_steps</code></td>
+<td>the feasibility phase stops when the violation has fallen to this fraction of its start value, or after this many steps</td>
+<td>1e-2, 50</td>
+</tr>
+<tr>
+<td><code>init_feas_stop</code></td>
+<td><code>reduction</code> (as above) or <code>knee</code> (when the fast decrease of the violation is over)</td>
+<td><code>reduction</code></td>
+</tr>
+<tr>
+<td><code>restoration_method</code></td>
+<td><code>ipm</code> (restoration problem solved by the interior point method) or <code>gauss-newton</code> (Levenberg–Marquardt steps on the violation first)</td>
+<td><code>ipm</code></td>
+</tr>
+<tr>
+<td><code>neg_curv_test_tol</code></td>
+<td>&gt; 0: curvature test in place of the inertia test from the first attempt on</td>
+<td>0 (off)</td>
+</tr>
+<tr>
+<td><code>least_square_init_duals</code></td>
+<td><code>yes</code>: starting multipliers by least squares</td>
+<td><code>no</code></td>
+</tr>
+<tr>
+<td><code>centrality_correctors</code></td>
+<td>up to this many centrality corrections of a step that the bounds cut short (Gondzio's method; each one more solve with ParLDL's factor). Much faster on some grids (PGLib case13659_pegase: 397 → 89 iterations), slower on others; on the 198 PGLib cases 12 % slower in total, so it is off by default</td>
+<td>0 (off)</td>
+</tr>
+<tr>
+<td><code>linear_ordering</code></td>
+<td>ParLDL's fill-reducing ordering: <code>auto</code>, <code>amd</code>, <code>metis</code></td>
+<td><code>auto</code></td>
+</tr>
+<tr>
+<td><code>tol</code>, <code>acceptable_tol</code>, <code>acceptable_iter</code>, <code>constr_viol_tol</code>, <code>dual_inf_tol</code>, <code>compl_inf_tol</code></td>
+<td>termination tolerances, as Ipopt's options of the same names (<code>tol</code> is the OPF option <code>--tol</code>)</td>
+<td>1e-6 (<code>tol</code>); 1e-6, 15, 1e-4, 1, 1e-4</td>
+</tr>
+</tbody>
+</table>
+<p>The defaults are the settings of all the results above; the other values are meant for
+experiments.</p>
+<p><strong>Differences from Ipopt.</strong></p>
+<ul>
+<li>ParIPM does not read Ipopt options (<code>--ipopt</code>, <code>opts.ipopt</code>) and always uses ParLDL; a
+warning says so when such options are given. To use them, choose Ipopt (<code>-n ipopt</code>,
+<code>nlp_solver = 'ipopt'</code>).</li>
+<li>Its iteration lines have the same columns as Ipopt's, and its final status is reported in
+Ipopt's terms (<code>Solve_Succeeded</code>, <code>Infeasible_Problem_Detected</code>, …).</li>
+<li>The iterations and the result do not depend on the number of threads: the test cases gave
+the same iteration lines and the same cost, to the last digit, with 1, 4 and 16 threads,
+also when further attempts were made. With Ipopt they can differ slightly (section 9).</li>
+<li>If ParIPM still ends with an error after its further attempts (a search direction cannot
+be computed, the model returns invalid numbers, or the problem has as many equality
+constraints as variables), Ipopt solves the problem again from the starting point. A warning
+reports this, and the result names the solver that computed it: the line <code>solver</code> of the
+summary, the field <code>nlp_solver</code> in MATLAB and in <code>results.m</code>. This did not happen in any of
+our test cases. When ParIPM finds a case infeasible, that result is final, as it is with
+Ipopt.</li>
+<li>With <code>--full-flow</code> every solve of the multi-step flow is done by ParIPM.</li>
+<li>ParIPM is part of the OPF solver only. This version has no separate ParIPM library or
+MATLAB function for other optimization problems; for those, use Ipopt (section 7).</li>
+</ul>
+<hr>
+<h2 id="6-parldl-linear-solver">6. ParLDL linear solver</h2>
+<p>ParLDL factorizes <code>A = Pᵀ S⁻¹ (L D Lᵀ) S⁻¹ P</code> for sparse symmetric indefinite <code>A</code>. Here <code>D</code>
+has 1×1 and 2×2 blocks, <code>P</code> is a fill-reducing permutation and <code>S</code> a scaling.</p>
+<ul>
+<li>Threshold pivoting with delayed pivots, so the <strong>inertia</strong> (numbers of positive, negative
+and zero eigenvalues) is exact. Interior point methods need it for their KKT systems.</li>
+<li>Orderings: AMD and METIS 5 nested dissection; by default the one with the smaller modelled
+factorization time.</li>
+<li>Parallel factorization and triangular solves (OpenMP tasks over the assembly tree).</li>
+<li>The analysis is reused for every matrix with the same pattern. For a given ordering, the
+results are bitwise identical for any number of threads.</li>
+</ul>
+<h3 id="61-when-to-use-it">6.1 When to use it</h3>
+<p>Use ParLDL for repeated factorizations of matrices with the same pattern (interior point
+methods, Newton methods, time stepping). There, only the fast numerical factorization is
+repeated. A single solve also pays for the ordering, which for large matrices costs more than
+the factorization. For example, on a 162,000-unknown KKT matrix in <code>example_parldl.m</code>:</p>
+<ul>
+<li>analysis: 0.9 s;</li>
+<li>factorization: 0.05 s;</li>
+<li>solve: 0.008 s;</li>
+<li>MATLAB's <code>\</code> (one-off): 0.7 s.</li>
+</ul>
+<h3 id="62-c-interface">6.2 C interface</h3>
+<p>Header <code>include\parldl.h</code>, import library <code>lib\libparldl.dll.a</code>, DLL <code>bin\libparldl.dll</code>.</p>
+<pre><code class="lang-c">parldl_options opt;
+parldl_default_options(&amp;opt);              /* then change fields, e.g. opt.num_threads = 8 */
+parldl_solver *s = parldl_create();
+parldl_analyse(s, n, colptr, rowind, values, &amp;opt);  /* pattern: one triangle, CSC, 0-based */
+parldl_factor(s, values, NULL);            /* repeat for new values with the same pattern */
+parldl_solve(s, nrhs, b);                  /* b (n x nrhs, column major) is overwritten by x */
+parldl_info info; parldl_get_info(s, &amp;info);   /* inertia: info.num_neg, info.num_zero */
+parldl_destroy(s);
+</code></pre>
+<table>
+<thead><tr>
+<th>Function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parldl_default_options(opt)</code></td>
+<td>fill <code>opt</code> with the defaults</td>
+</tr>
+<tr>
+<td><code>parldl_create()</code>, <code>parldl_destroy(s)</code></td>
+<td>create / free a solver</td>
+</tr>
+<tr>
+<td><code>parldl_analyse(s, n, colptr, rowind, values, opt)</code></td>
+<td>ordering and symbolic analysis of a pattern in CSC form (one triangle, or both with duplicates summed); <code>values</code> may be <code>NULL</code></td>
+</tr>
+<tr>
+<td><code>parldl_analyse_coord(s, n, nz, rows, cols, base, values, opt)</code></td>
+<td>the same for coordinate lists (<code>base</code> 0 or 1)</td>
+</tr>
+<tr>
+<td><code>parldl_factor(s, values, opt)</code></td>
+<td>numerical factorization; <code>values</code> in the order of the analysed entries</td>
+</tr>
+<tr>
+<td><code>parldl_solve(s, nrhs, b)</code></td>
+<td>solve <code>A X = B</code> in place</td>
+</tr>
+<tr>
+<td><code>parldl_get_info(s, info)</code></td>
+<td>statistics: sizes, <code>nnz_l</code>, flops, inertia (<code>num_neg</code>, <code>num_zero</code>), 2×2 pivots, delayed pivots, timings, totals</td>
+</tr>
+<tr>
+<td><code>parldl_get_perm(s, perm)</code></td>
+<td>the permutation (<code>perm[new] = old</code>)</td>
+</tr>
+<tr>
+<td><code>parldl_version()</code></td>
+<td>version string</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Return codes</strong>:</p>
+<ul>
+<li><code>PARLDL_OK</code> (0);</li>
+<li><code>PARLDL_SINGULAR</code> (1): the factorization was done, but the matrix is rank-deficient;</li>
+<li>negative values are errors: <code>PARLDL_ERR_ARG</code>, <code>PARLDL_ERR_MEMORY</code>, <code>PARLDL_ERR_STATE</code>,
+<code>PARLDL_ERR_ORDERING</code>.</li>
+</ul>
+<p><strong>Main options</strong> (<code>parldl_options</code>):</p>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>num_threads</code></td>
+<td>0 = <code>omp_get_max_threads()</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>ordering</code></td>
+<td><code>PARLDL_ORDER_AUTO</code>, <code>_AMD</code>, <code>_METIS</code>, <code>_USER</code> (with <code>user_perm</code>)</td>
+<td>AUTO</td>
+</tr>
+<tr>
+<td><code>scaling</code></td>
+<td><code>PARLDL_SCALE_RUIZ</code> (iterative equilibration) or <code>PARLDL_SCALE_NONE</code></td>
+<td>RUIZ</td>
+</tr>
+<tr>
+<td><code>pivtol</code></td>
+<td>pivot threshold in [0, 0.5]; larger means more stable, more fill</td>
+<td>1e-8 (Ipopt refines iteratively); use 0.01 for stand-alone solves</td>
+</tr>
+<tr>
+<td><code>small</code></td>
+<td>pivots below this are zero</td>
+<td>1e-20</td>
+</tr>
+<tr>
+<td><code>pair_zero_diag</code></td>
+<td>keep zero-diagonal rows next to a neighbour (KKT matrices)</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>print_level</code></td>
+<td>0 silent, 1 analysis summary, 2 each factorization</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Linking with MinGW-w64:</strong></p>
+<pre><code class="lang-bat">gcc -O2 myprog.c -I&lt;release&gt;\include -L&lt;release&gt;\lib -lparldl -o myprog.exe
+</code></pre>
+<p>At run time, <code>bin\</code> must be on <code>PATH</code>, or the DLLs must be next to the program.</p>
+<p><strong>Other compilers (MSVC):</strong> the interface is plain C. Create an import library from the
+<code>.def</code> file and link it:</p>
+<pre><code class="lang-bat">lib /def:&lt;release&gt;\lib\parldl.def /machine:x64 /out:parldl.lib
+cl /O2 myprog.c /I&lt;release&gt;\include parldl.lib
+</code></pre>
+<p>Example: <code>examples\parldl_c\parldl_example.c</code> builds a KKT matrix, factorizes it, checks the
+solution and inertia, and refactorizes with new values (<code>build_mingw.bat</code> builds and runs it).</p>
+<h3 id="63-matlab-and-octave-interface">6.3 MATLAB and Octave interface</h3>
+<pre><code class="lang-matlab">F = ParLDL(A)                 % analyse + factorize
+F = ParLDL(A, opts)           % opts: ordering (&#39;auto&#39;,&#39;amd&#39;,&#39;metis&#39;), threads, scaling (true/false),
+                              %       pivtol (default 0.01), print_level
+x = F \ b;  x = solve(F, b);  % one or several right hand sides
+refactor(F, A2)               % same pattern, new values (reuses the analysis)
+[npos, nneg, nzero] = inertia(F)
+s = F.info()                  % nnz_l, flops, ordering, timings, inertia, ...
+clear F                       % frees the factorization
+[x, info] = parldl_solve(A, b, opts)    % one call
+</code></pre>
+<p><code>A</code> must be symmetric. If both strict triangles have entries, the lower triangle is used;
+<code>tril(A)</code> or <code>triu(A)</code> alone is also accepted. MATLAB removes exact zeros from sparse
+matrices, so for <code>refactor</code> keep the same sparsity pattern (e.g. by adding values to a fixed
+pattern). A different pattern raises an error.</p>
+<p>Example: <code>example_parldl.m</code>.</p>
+<hr>
+<h2 id="7-ipopt">7. Ipopt</h2>
+<p>Ipopt 3.14.14 (EPL) with the following linear solvers:</p>
+<ul>
+<li><strong>ParLDL</strong> (<code>linear_solver parldl</code>, the default in all interfaces of this package);</li>
+<li><strong>MUMPS</strong> 4.10, sequential (<code>mumps</code>).</li>
+</ul>
+<p>No HSL code is included (see section 12). If you hold an HSL licence, you can load MA27,
+MA57, … at run time from your own HSL library: <code>linear_solver ma57</code> with
+<code>hsllib C:\path\libhsl.dll</code>.</p>
+<h3 id="71-options-for-parldl">7.1 Options for ParLDL</h3>
+<table>
+<thead><tr>
+<th>Ipopt option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parldl_ordering</code></td>
+<td><code>auto</code>, <code>amd</code>, <code>metis</code></td>
+<td>auto</td>
+</tr>
+<tr>
+<td><code>parldl_pivtol</code>, <code>parldl_pivtolmax</code></td>
+<td>initial and largest pivot threshold (Ipopt raises it when solves are inaccurate)</td>
+<td>1e-8, 1e-4</td>
+</tr>
+<tr>
+<td><code>parldl_num_threads</code></td>
+<td>0 = all</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>parldl_scaling</code></td>
+<td><code>ruiz</code> (iterative equilibration of the KKT matrix) or <code>none</code></td>
+<td>ruiz</td>
+</tr>
+<tr>
+<td><code>parldl_print_level</code></td>
+<td>ParLDL's own output</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>All other Ipopt options are as documented at <a href="https://coin-or.github.io/Ipopt/OPTIONS.html">https://coin-or.github.io/Ipopt/OPTIONS.html</a>.</p>
+<h3 id="72-c-and-c-libraries">7.2 C and C++ libraries</h3>
+<ul>
+<li><p><strong>C++</strong> (<code>IpIpoptApplication.hpp</code>, <code>IpTNLP.hpp</code>): only with MinGW-w64 GCC, the compiler
+of the library.</p>
+<pre><code class="lang-bat">g++ -O2 main.cpp mynlp.cpp -I&lt;release&gt;\include\coin-or -L&lt;release&gt;\lib -lipopt -o prog.exe
+</code></pre>
+</li>
+<li><strong>C</strong> (<code>IpStdCInterface.h</code>): from MinGW-w64 as above with <code>gcc</code>. Other compilers can use it
+through an import library made from <code>libipopt-3.dll</code>'s C functions.</li>
+</ul>
+<p>Examples (Hock–Schittkowski problem 71): <code>examples\ipopt_cpp</code> and <code>examples\ipopt_c</code>. Both
+set <code>linear_solver parldl</code>; <code>build_mingw.bat</code> builds and runs them.</p>
+<h3 id="73-matlab-and-octave-interface-ipopt">7.3 MATLAB and Octave interface: <code>ipopt</code></h3>
+<pre><code class="lang-matlab">[x, info] = ipopt(x0, funcs, options)
+</code></pre>
+<p>The calling convention is that of the widely used Ipopt MATLAB interface, so existing code
+runs unchanged.</p>
+<p><strong><code>funcs</code></strong> (struct of function handles):</p>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>objective(x)</code></td>
+<td>f(x) (required)</td>
+</tr>
+<tr>
+<td><code>gradient(x)</code></td>
+<td>∇f(x), n elements (required)</td>
+</tr>
+<tr>
+<td><code>constraints(x)</code></td>
+<td>c(x), m elements</td>
+</tr>
+<tr>
+<td><code>jacobian(x)</code></td>
+<td>sparse m×n Jacobian of c</td>
+</tr>
+<tr>
+<td><code>jacobianstructure()</code></td>
+<td>sparse m×n pattern of the Jacobian</td>
+</tr>
+<tr>
+<td><code>hessian(x, sigma, lambda)</code></td>
+<td>sparse lower triangle of σ∇²f + Σ λᵢ∇²cᵢ</td>
+</tr>
+<tr>
+<td><code>hessianstructure()</code></td>
+<td>sparse lower-triangular pattern of the Hessian</td>
+</tr>
+<tr>
+<td><code>iterfunc(iter, f, info)</code></td>
+<td>called every iteration; return <code>false</code> to stop. <code>info</code> has <code>inf_pr</code>, <code>inf_du</code>, <code>mu</code>, <code>d_norm</code>, <code>regularization_size</code>, <code>alpha_du</code>, <code>alpha_pr</code>, <code>ls_trials</code>, <code>mode</code></td>
+</tr>
+</tbody>
+</table>
+<p>Without <code>hessian</code>, Ipopt uses a limited-memory quasi-Newton approximation. With
+<code>options.auxdata</code>, every function gets it as an extra last argument.</p>
+<p><strong><code>options</code></strong>:</p>
+<table>
+<thead><tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lb</code>, <code>ub</code></td>
+<td>bounds on x (default −Inf, Inf)</td>
+</tr>
+<tr>
+<td><code>cl</code>, <code>cu</code></td>
+<td>bounds on c(x) (required with constraints; equal for equalities)</td>
+</tr>
+<tr>
+<td><code>zl</code>, <code>zu</code>, <code>lambda</code></td>
+<td>starting multipliers (with Ipopt option <code>warm_start_init_point = 'yes'</code>)</td>
+</tr>
+<tr>
+<td><code>auxdata</code></td>
+<td>any value passed to the functions</td>
+</tr>
+<tr>
+<td><code>ipopt</code></td>
+<td>struct of Ipopt options, e.g. <code>struct('tol',1e-8,'print_level',0,'linear_solver','parldl')</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>info</code></strong>: <code>status</code>, <code>status_text</code>, <code>iter</code>, <code>cpu</code>, <code>wall</code>, <code>objective</code>, <code>zl</code>, <code>zu</code>,
+<code>lambda</code>, <code>g</code> (constraint values), <code>eval</code> (numbers of evaluations).</p>
+<p><strong>Ipopt return status</strong>:</p>
+<table>
+<thead><tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Solve_Succeeded</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Solved_To_Acceptable_Level</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Infeasible_Problem_Detected</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Search_Direction_Becomes_Too_Small</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Diverging_Iterates</td>
+</tr>
+<tr>
+<td>5</td>
+<td>User_Requested_Stop (also Ctrl-C)</td>
+</tr>
+<tr>
+<td>−1</td>
+<td>Maximum_Iterations_Exceeded</td>
+</tr>
+<tr>
+<td>−2</td>
+<td>Restoration_Failed</td>
+</tr>
+<tr>
+<td>−3</td>
+<td>Error_In_Step_Computation</td>
+</tr>
+<tr>
+<td>−4</td>
+<td>Maximum_CpuTime_Exceeded</td>
+</tr>
+<tr>
+<td>−13</td>
+<td>Invalid_Number_Detected</td>
+</tr>
+</tbody>
+</table>
+<p>An error raised in one of your functions stops Ipopt and is raised again in MATLAB or Octave
+with its own identifier and message. Ctrl-C stops Ipopt at the end of the current iteration.</p>
+<p>Example: <code>example_ipopt_hs071.m</code>.</p>
+<p><strong>With MATPOWER.</strong> With the <code>matlab</code> folder (in Octave the <code>octave</code> folder) on the path,
+MATPOWER uses this Ipopt, with ParLDL, when IPOPT is chosen as its AC OPF solver:</p>
+<pre><code class="lang-matlab">addpath(&#39;C:\path\to\release\matlab&#39;)
+have_feature(&#39;all&#39;, &#39;clear_cache&#39;)     % only if MATPOWER already looked for IPOPT in this session
+results = runopf(&#39;case9241pegase&#39;, mpoption(&#39;opf.ac.solver&#39;, &#39;IPOPT&#39;));
+</code></pre>
+<p>MATPOWER calls Ipopt through <code>ipopt_auxdata</code>, which is in the folder. MATPOWER's own Ipopt
+settings apply (tolerance 1e-8, at most 250 iterations, …). Further options go in
+<code>mpoption('ipopt.opts', struct(...))</code>, for example <code>struct('linear_solver', 'mumps')</code>.
+MATPOWER evaluates the OPF functions and their derivatives in MATLAB code, and this takes most
+of the time; <code>opfsolve</code> (section 5.5) is much faster on the same case. On case9241pegase, with
+MATPOWER 8.1's default settings:</p>
+<ul>
+<li><code>runopf</code> with IPOPT takes 27 s (131 iterations). Of this, ParLDL and Ipopt take 4.5 s;
+MATPOWER's Hessian and Jacobian code takes 23 s.</li>
+<li>With MUMPS instead of ParLDL, the same run takes 97 s.</li>
+<li>MATPOWER's older model code, <code>mpoption('exp.use_legacy_core', 1)</code>, computes the same
+derivatives faster: 16.5 s with the same iterations and result.</li>
+<li><code>opfsolve</code> takes 2.4 s.</li>
+</ul>
+<p>MATPOWER 8 builds the OPF model with its new object-oriented code (MP-Core) by default.
+<code>exp.use_legacy_core = 1</code> selects the code of MATPOWER 7 (<code>opf_setup</code>, <code>opf_hessfcn</code>, …). It
+solves the same problem, but it does not support MATPOWER 8's new extension mechanisms
+(<code>run_opf</code>, MP-Core extensions). Part 3 of <code>example_opf.m</code> runs <code>runopf</code> both ways, if
+MATPOWER is on the path:</p>
+<pre><code class="lang-matlab">mpopt = mpoption(&#39;opf.ac.solver&#39;, &#39;IPOPT&#39;, &#39;exp.use_legacy_core&#39;, 1);
+results = runopf(&#39;case2869pegase&#39;, mpopt);
+</code></pre>
+<p>If another Ipopt interface (e.g. the OPTI Toolbox) is also on the path, the first one is
+used; <code>which ipopt</code> shows which.</p>
+<hr>
+<h2 id="8-gnu-octave">8. GNU Octave</h2>
+<p>The folder <code>octave\</code> has the functions of <code>matlab\</code> for GNU Octave 11: <code>opfsolve</code>, <code>ParLDL</code>,
+<code>parldl_solve</code>, <code>ipopt</code> and the examples <code>example_opf</code>, <code>example_parldl</code> and
+<code>example_ipopt_hs071</code>. They are called as in MATLAB (sections 5.5, 6.3 and 7.3) and run the
+same code. The OPF results (iterations, objective, solution) are identical to those of
+<code>opf_solve.exe</code> and of MATLAB.</p>
+<pre><code class="lang-matlab">addpath(&#39;C:\path\to\release\octave&#39;)     % only this folder, not matlab\
+res = opfsolve(&#39;C:\path\to\release\cases\case118.m&#39;);
+</code></pre>
+<p>Differences from MATLAB:</p>
+<ul>
+<li><code>opfsolve</code> with <code>verbose = 2</code> and <code>nlp_solver = 'ipopt'</code> shows Ipopt's iterations when the
+solve has ended, not while it runs. During the solve, the console output of the OPF program goes to its log file
+(<code>res.log_file</code>), and in Octave that would include Octave's own output.</li>
+<li>With MATPOWER 8.1 on Octave 11, MATPOWER's own functions (e.g. <code>runopf</code>) print warnings
+"error caught while executing handle class delete method". They come from MATPOWER's
+classes, not from this package, and do not affect the results.</li>
+</ul>
+<p><strong>Octave versions.</strong> The MEX files (<code>*.mex</code>) are linked to Octave 11's DLLs
+(<code>liboctinterp</code>/<code>liboctave</code>/<code>liboctmex</code>). Another major version of Octave needs the MEX files
+rebuilt (section 13).</p>
+<p><strong>Why <code>octave\</code> has its own DLLs.</strong> Octave loads its own MinGW runtime (GCC 15) and its own
+<code>libopenblas.dll</code>, which has no LAPACK. Windows then uses these DLLs instead of DLLs of the
+same name next to a MEX file. Our code is compiled with GCC 13, which does not work with
+Octave's C++ runtime. Therefore:</p>
+<ul>
+<li>the Octave MEX files and their <code>libipopt-3.dll</code> contain the C++ and Fortran runtime
+(linked statically);</li>
+<li>ParLDL and SuiteSparse are linked into the MEX files;</li>
+<li>OpenBLAS is the same DLL as in <code>bin\</code>, under the name <code>libopenblas_lapack.dll</code>.</li>
+</ul>
+<hr>
+<h2 id="9-threads-and-environment-variables">9. Threads and environment variables</h2>
+<table>
+<thead><tr>
+<th>Variable</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OMP_NUM_THREADS</code></td>
+<td>threads of ParLDL, Ipopt's linear algebra, ParIPM, OpenBLAS and the OPF model evaluation (all OpenMP). The <code>threads</code> options override it for the OPF solver</td>
+</tr>
+<tr>
+<td><code>OPF_NLP_ENGINE=ipopt</code></td>
+<td>the OPF solver uses Ipopt where no nonlinear solver is named (<code>-n</code>, <code>nlp_solver</code>); a way to run existing scripts with Ipopt, the default before version 1.3 (<code>paripm</code>: ParIPM, the default)</td>
+</tr>
+<tr>
+<td><code>IPOPT_OMP_MIN_VEC</code>, <code>IPOPT_OMP_MIN_NNZ</code></td>
+<td>smallest vector length (default 100000) and number of nonzeros (default 50000) for which Ipopt's operations run in parallel; a huge value switches them off</td>
+</tr>
+<tr>
+<td><code>PARLDL_STATS=1</code></td>
+<td>ParLDL prints its total factorization and solve counts and times when Ipopt ends</td>
+</tr>
+</tbody>
+</table>
+<p>On machines with simultaneous multithreading (hyper-threading), the default uses all logical
+processors. Setting the thread count to the number of physical cores is sometimes slightly
+faster for very large cases.</p>
+<p>With the same number of threads, runs are reproducible. With a different number of threads,
+the iterations can differ slightly, and the result within the tolerance. Two things depend on
+the thread count: OpenBLAS's rounding, and ParLDL's automatic choice between AMD and METIS.
+For example, case9241pegase takes 47 iterations with 16 threads and 52 with 8, and the costs
+differ by 4e-7. To compare runs exactly, fix <code>OMP_NUM_THREADS</code> (or <code>threads</code>).</p>
+<p>This describes the OPF solver with Ipopt (<code>-n ipopt</code>). With ParIPM, the default, the
+iterations and the result did not depend on the number of threads in our tests (section 5.7).</p>
+<hr>
+<h2 id="10-performance">10. Performance</h2>
+<p><code>COMPARISON.html</code> (also as <code>COMPARISON.pdf</code>) compares the OPF
+solver with the following packages, at their default
+settings, on all MATPOWER 8.1 cases:</p>
+<ul>
+<li>MATPOWER (MIPS; Ipopt with MUMPS);</li>
+<li>PowerModels.jl;</li>
+<li>ExaModels.jl (Ipopt, MadNLP);</li>
+<li>Gravity;</li>
+<li>pandapower;</li>
+<li>Egret.</li>
+</ul>
+<p>It also compares it with the same program using Ipopt (option <code>-n ipopt</code>), with ParLDL and
+with HSL's MA57. The results on an 8-core laptop (version 1.3; during our runs other programs
+used part of the machine, so our times there are on the slow side):</p>
+<ul>
+<li>the OPF solver solves 59 of the 73 cases with cost data, with ParIPM as with Ipopt; the best
+other package solves 54;</li>
+<li>on cases with 5,000 buses or more it is 15 to 65 times faster than the other packages
+(geometric means), 1.3 times faster than with Ipopt and 3.3 times faster than with Ipopt
+and MA57;</li>
+<li>on cases with fewer than 1,000 buses every package takes well under a second.</li>
+</ul>
+<p>The main differences behind its speed:</p>
+<ul>
+<li>ParIPM, the package's own interior point solver, works on plain arrays whose sparsity
+patterns are analysed once, without the layers of a general-purpose solver, and runs its own
+work in parallel;</li>
+<li>the KKT systems are solved with ParLDL in parallel;</li>
+<li>the OPF functions and derivatives are evaluated in parallel, without intermediate
+matrices;</li>
+<li>with Ipopt, Ipopt's own vector and matrix operations run in parallel.</li>
+</ul>
+<p>The parallel function evaluation and vector operations give bitwise the same results as
+the serial code. With ParIPM the results do not depend on the number of threads; with Ipopt
+the linear solver's results (ParLDL's ordering choice, OpenBLAS's rounding) can (section 9).</p>
+<hr>
+<h2 id="11-troubleshooting">11. Troubleshooting</h2>
+<table>
+<thead><tr>
+<th>Symptom</th>
+<th>Cause and remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"The code execution cannot proceed because libxxx.dll was not found"</td>
+<td>Run the programs from <code>bin\</code>, or add <code>bin\</code> to <code>PATH</code></td>
+</tr>
+<tr>
+<td>Program ends immediately, or "illegal instruction"</td>
+<td>The CPU lacks AVX2 (section 2)</td>
+</tr>
+<tr>
+<td><code>Invalid MEX-file ... The specified module could not be found</code></td>
+<td>The MATLAB MEX files need only Windows' and MATLAB's DLLs; check that MATLAB is 64 bit, R2020b or later, and copy the <code>matlab\</code> folder again</td>
+</tr>
+<tr>
+<td><code>opf_solve: cannot use the case file: ... changes its data with MATLAB code</code></td>
+<td>Convert the case with MATPOWER's <code>savecase</code> (section 5.2)</td>
+</tr>
+<tr>
+<td>OPF status <code>Infeasible_Problem_Detected</code> / <code>Restoration_Failed</code></td>
+<td>The case may be infeasible with branch limits; try <code>--no-thermal</code> to check, or <code>--full-flow</code></td>
+</tr>
+<tr>
+<td>Cost slightly above MATPOWER's (e.g. 0.04 % on a small distribution case with Ipopt)</td>
+<td>The solver stopped at the default tolerance while the cost was still decreasing slowly; this happens when the total cost is small or costs are flat (around 1 $/MWh). Use <code>--tol 1e-8</code> (MATLAB: <code>'tol', 1e-8</code>); it needs more iterations on some cases</td>
+</tr>
+<tr>
+<td>Results differ from earlier runs with a different <code>ipopt.opt</code></td>
+<td>Ipopt reads <code>ipopt.opt</code> only from the work folder written by <code>opf_solve</code> / <code>opfsolve</code>; the MATLAB <code>ipopt</code> reads no option file</td>
+</tr>
+<tr>
+<td>MATLAB <code>ipopt</code> and another Ipopt interface on the path</td>
+<td>Only one <code>ipopt.mexw64</code> can be first on the path; check with <code>which ipopt -all</code></td>
+</tr>
+<tr>
+<td>MATPOWER: "MPOPT.opf.ac.solver = 'IPOPT' requires IPOPT", or "Improper installation of IPOPT ... IPOPT_AUXDATA.M is missing"</td>
+<td>Add <code>matlab\</code> (Octave: <code>octave\</code>) to the path, then run <code>have_feature('all', 'clear_cache')</code>: MATPOWER remembers for the session that it found no IPOPT (section 7.3)</td>
+</tr>
+<tr>
+<td>Octave: "invalid call to script ...\matlab\ipopt.m"</td>
+<td><code>matlab\</code> is on Octave's path (Octave does not load <code>.mexw64</code> files and finds the help file <code>ipopt.m</code>); add only <code>octave\</code></td>
+</tr>
+<tr>
+<td>Octave: "opening the library ... failed", or "liboctave-13.dll was not found"</td>
+<td>The MEX files were built for Octave 11; use Octave 11 or rebuild them (section 13). Also check that no DLL was removed from <code>octave\</code></td>
+</tr>
+<tr>
+<td>Octave crashes in a MEX function after DLLs were copied into <code>octave\</code></td>
+<td>Copy the <code>octave\</code> folder of the release again (section 8)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="12-licences">12. Licences</h2>
+<p><strong>ParLDL-OPF Licence</strong> (<code>LICENSE.txt</code>). It covers ParLDL, ParIPM, the OPF solver, the MATLAB
+and Octave interfaces, the examples and this documentation:</p>
+<ul>
+<li>Academic and non-commercial use (teaching, academic research, studies whose results are
+published) is free. This includes copying and modifying the software, and giving copies,
+original or modified, to others for the same purposes under the same licence.</li>
+<li>Commercial use needs a separate licence agreement with the copyright holder, whose terms are
+negotiated. Commercial use includes use by or for a company (also internal use, consulting
+and contract research) and use in a product or service offered for a fee.</li>
+</ul>
+<p>The package also contains third-party components under the licences below. The ParLDL-OPF
+Licence does not cover them. Their texts are in <code>licenses\</code>, and <code>licenses\THIRD_PARTY.md</code> lists
+them.</p>
+<table>
+<thead><tr>
+<th>Component</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ipopt 3.14.14, with the changes made for this package</td>
+<td>Eclipse Public License 2.0</td>
+</tr>
+<tr>
+<td>MUMPS 4.10</td>
+<td>CeCILL-C</td>
+</tr>
+<tr>
+<td>METIS 5.2.1 and GKlib</td>
+<td>Apache License 2.0</td>
+</tr>
+<tr>
+<td>OpenBLAS</td>
+<td>BSD 3-clause</td>
+</tr>
+<tr>
+<td>SuiteSparse AMD, SuiteSparse_config</td>
+<td>BSD 3-clause</td>
+</tr>
+<tr>
+<td>Eigen 3.4 (header library, in the OPF solver)</td>
+<td>MPL 2.0</td>
+</tr>
+<tr>
+<td>GCC runtime (libgcc, libstdc++, libgomp, libgfortran)</td>
+<td>GPL 3 with the GCC Runtime Library Exception</td>
+</tr>
+<tr>
+<td>libquadmath (needed by libgfortran)</td>
+<td>LGPL 2.1</td>
+</tr>
+<tr>
+<td>winpthreads</td>
+<td>MIT / BSD</td>
+</tr>
+<tr>
+<td>MATPOWER test cases</td>
+<td>BSD 3-clause</td>
+</tr>
+<tr>
+<td>ParLDL, ParIPM, the OPF solver, the MATLAB and Octave interfaces</td>
+<td>ParLDL-OPF Licence (<code>LICENSE.txt</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>No HSL code</strong> is included. The HSL routines MA27, MA57, MC19, … are under the HSL
+Academic Licence, which forbids redistribution and commercial use; they can be added at run
+time by licence holders (section 7).</p>
+<p>All these licences allow commercial use. The package contains no GPL code: the OPF solver
+does not use SuiteSparse's UMFPACK, CHOLMOD or CXSparse (GPL/LGPL), and METIS is version 5
+(Apache 2.0), not METIS 4.0, whose licence restricts commercial use and redistribution.</p>
+<p><strong>Static linking.</strong> The GCC Runtime Library Exception allows the GCC runtime (libstdc++,
+libgcc, libgomp, libgfortran) to be linked statically. libquadmath, which libgfortran needs, is
+under the LGPL 2.1 instead:</p>
+<ul>
+<li>The MATLAB <code>ipopt</code> and <code>opfsolve</code> MEX files contain libquadmath, linked statically. The LGPL
+requires that recipients can link these MEX files again with a modified libquadmath, for
+example from object files provided on request.</li>
+<li>The MATLAB <code>ParLDL</code> MEX file does not contain libquadmath.</li>
+<li>The Octave files use Octave's libquadmath DLL. They contain libstdc++, libgcc and
+libgfortran linked statically.</li>
+</ul>
+<hr>
+<h2 id="13-rebuilding-from-source">13. Rebuilding from source</h2>
+<p>The release is produced by <code>release_src\build_release.sh</code> (MSYS2 bash) from the source
+workspace:</p>
+<ol>
+<li>METIS 5.2.1 and GKlib 0.0.1 (Apache 2.0) as static libraries, from their GitHub release
+sources in <code>thirdparty_src\</code>: <code>bash scripts/build_metis5.sh</code> writes <code>thirdparty\metis5</code>.</li>
+<li><p>Ipopt superbuild with ParLDL (<code>CMakeLists.txt</code> of the workspace):</p>
+<pre><code>cmake -S . -B build_rel -G Ninja -DWITH_PARLDL=ON -DWITH_MUMPS=ON -DWITH_OMP_LINALG=ON -DWITH_HSL=OFF \
+      -DMETIS5_DIR=&lt;workspace&gt;/thirdparty/metis5 -DCMAKE_INSTALL_PREFIX=&lt;workspace&gt;/install_rel
+cmake --build build_rel &amp;&amp; cmake --install build_rel
+</code></pre>
+<p><code>METIS5_DIR</code> makes ParLDL and MUMPS use METIS 5 (MUMPS through <code>metis5_compat\metis4_api.c</code>,
+which provides METIS 4's ordering calls); without it, the build takes METIS 4.0 of COIN-OR
+ThirdParty, whose licence restricts commercial use. <code>-DWITH_HSL=ON</code> links HSL (for internal
+use under the HSL licence). The superbuild also builds ParIPM (<code>paripm\</code>, the static library
+<code>build_rel\paripm\libparipm.a</code>); ParIPM is the package's own code and uses no Ipopt code.</p>
+</li>
+<li>The OPF application (<code>opf_src</code>, CMake, build folder <code>opf_build</code>): targets <code>opf_solve</code>,
+<code>matpowerflow</code> and the library <code>opfapp</code>. <code>-DPARIPM_BUILD_DIR=&lt;workspace&gt;/build_rel</code> links
+ParIPM into it (required for the release). Its option <code>BASECASEOPF_WITH_SUITESPARSE</code> (default
+OFF) would link UMFPACK, CHOLMOD and CXSparse (GPL/LGPL); OFF, the application uses Eigen's
+sparse LU/LDLᵀ and its own <code>csparse_lite</code> instead. <code>build_release.sh</code> refuses builds that do
+not use METIS 5 or that link SuiteSparse's solvers.</li>
+<li><p><code>build_release.sh</code> builds:</p>
+<ul>
+<li><code>libparldl.dll</code>;</li>
+<li>the examples;</li>
+<li>the MATLAB MEX files, with GCC and MATLAB's MinGW import libraries (<code>MATLAB_ROOT</code>
+selects the MATLAB installation). Everything is linked into them statically, as described
+below:<ul>
+<li>Ipopt, from the objects of <code>build_rel</code> (<code>release_src\ninja_link_inputs.py</code>);</li>
+<li>the OPF application, from a second build of <code>opf_src</code> in <code>build_static\opf</code>, compiled
+against a copy of the Ipopt headers without <code>dllimport</code> (<code>build_static\ipopt</code>);</li>
+<li>ParIPM and ParLDL, from the static libraries of <code>build_rel</code>;</li>
+<li>SuiteSparse, OpenBLAS and the MinGW runtime (<code>-static</code>).</li>
+</ul>
+</li>
+<li>the Octave MEX files and their <code>libipopt-3.dll</code>, with GCC, Octave's headers and import
+libraries (<code>OCTAVE_ROOT</code> selects the Octave installation, default
+<code>C:\Program Files\GNU Octave\Octave-11.1.0</code>). Ipopt is linked again from the objects
+of <code>build_rel</code> (<code>release_src\ninja_link_inputs.py</code>), with the runtime linked statically
+(section 8).</li>
+</ul>
+<p>It then copies the runtime DLLs, cases, documentation and licences, and writes this
+manual as HTML and PDF (<code>release_src\md_to_html.py</code>; it needs a Python with the package
+<code>mistune</code> 0.8, by default the <code>python</code> on <code>PATH</code>, else set <code>PYDOC</code>, and, for the PDF,
+Chrome or Edge).</p>
+</li>
+<li><p><code>release_src\tests\test_release.m</code> checks the MATLAB or Octave interfaces, whichever
+runs it. It compares <code>opfsolve</code> with MATPOWER's <code>runopf</code>, and ParIPM's results with
+Ipopt's:</p>
+<pre><code>matlab -batch "test_release('&lt;release&gt;', '&lt;matpower folder&gt;')"
+octave-cli --eval "test_release('&lt;release&gt;', '&lt;matpower folder&gt;')"
+</code></pre>
+</li>
+<li>The comparison: <code>python scripts/make_comparison_doc.py</code> writes <code>COMPARISON.md</code>,
+<code>COMPARISON.html</code> and <code>COMPARISON.pdf</code> to <code>release_src\docs</code> from the benchmark result
+files in <code>bench\</code>. It needs the Python package <code>markdown</code>, and Chrome or Edge to print the
+PDF.</li>
+</ol>
+
+</main>
+<footer>ParLDL-OPF 1.3: User Manual</footer>
+</body>
+</html>
